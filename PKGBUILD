@@ -1,7 +1,8 @@
 # Maintainer: grigio <https://github.com/grigio>
 #
 # Arch Linux package for tinyasr-blood. It builds the current checkout with the
-# Blood compiler and packages the overlay binary, README and license files.
+# Blood compiler and packages the overlay binary, desktop launcher, icon, README
+# and license files.
 # Blood fetches its pinned Blood packages on the first build if they are not
 # already in the compiler cache.
 #
@@ -150,6 +151,10 @@ check() {
 
 package() {
   install -Dm755 "$startdir/tinyasr_blood" "$pkgdir/usr/bin/tinyasr_blood"
+  install -Dm644 "$startdir/tinyasr-blood.desktop" \
+    "$pkgdir/usr/share/applications/tinyasr-blood.desktop"
+  install -Dm644 "$startdir/tinyasr-blood.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/tinyasr-blood.svg"
   install -Dm644 "$startdir/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "$startdir/vendor/tinyasr/LICENSE" \

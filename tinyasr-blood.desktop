@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=TinyASR Blood
+GenericName=Speech to Text
+Comment=Real-time speech-to-text overlay
+Exec=tinyasr_blood
+TryExec=tinyasr_blood
+Icon=tinyasr-blood
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=speech;dictation;transcription;voice;asr;tinyasr;
+StartupNotify=false

@@ -106,6 +106,8 @@ jobs:
           bsdtar -tf "$pkg" | tee /tmp/pkglist.txt
           for path in \
             usr/bin/tinyasr_blood \
+            usr/share/applications/tinyasr-blood.desktop \
+            usr/share/icons/hicolor/scalable/apps/tinyasr-blood.svg \
             usr/share/doc/tinyasr-blood/README.md \
             usr/share/licenses/tinyasr-blood/LICENSE \
             usr/share/licenses/tinyasr-blood/LICENSE.tinyasr \
@@ -157,6 +159,8 @@ jobs:
             echo '```'
             echo
             echo 'Runtime dependencies are declared by the package: curl, fontconfig, freetype2, glibc, harfbuzz, json-c, libgcc, libpulse, libxcb, libxkbcommon, vulkan-icd-loader, a vulkan-driver provider, wayland and zlib. wgpu-native v29 is statically linked from the official upstream release archive, so no wgpu-native package is needed. Optional: wtype for global caret typing, and pipewire-pulse or pulseaudio for microphone capture.'
+            echo
+            echo 'The package also installs the TinyASR Blood desktop launcher and icon.'
             echo
             echo 'Local build: `makepkg -f` from the repository root after installing the build dependencies (`clang`, `lld`, Blood 0.0.26). The PKGBUILD downloads the pinned wgpu-native v29 archive and links it statically.'
           } > /tmp/generated-notes.md

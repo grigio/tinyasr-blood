@@ -77,7 +77,9 @@ The package declares these runtime dependencies: `curl`, `fontconfig`,
 `zlib`. wgpu-native v29 is statically linked into the binary from the official
 upstream release archive, so no wgpu-native package is required at build or run
 time. Optional dependencies are `wtype` and a PulseAudio-compatible server
-(`pipewire-pulse` or `pulseaudio`).
+(`pipewire-pulse` or `pulseaudio`). The package also installs a desktop
+launcher (`tinyasr-blood.desktop`) and a scalable icon, so the overlay can be
+started from the application menu as **TinyASR Blood**.
 
 To build the current checkout locally, install the build dependencies above
 and the dependencies listed in `PKGBUILD`, then run (the PKGBUILD downloads the
@@ -95,7 +97,8 @@ blood build
 ./tinyasr_blood
 ```
 
-After installing the package, run `tinyasr_blood`.
+After installing the package, run `tinyasr_blood` or launch **TinyASR Blood**
+from the application menu.
 
 ## Usage
 
