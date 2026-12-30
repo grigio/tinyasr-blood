@@ -1,0 +1,113 @@
+# Maintainer: grigio <https://github.com/grigio>
+#
+# Arch Linux package for tinyasr-blood. It builds the current checkout with the
+# Blood compiler and packages the overlay binary, README and license files.
+# Nothing is downloaded by the PKGBUILD itself; Blood fetches its pinned Blood
+# packages on the first build if they are not already in the compiler cache.
+#
+# Local build from the repository root:
+#   makepkg -f
+#   sudo pacman -U tinyasr-blood-*.pkg.tar.zst
+#
+# Do not pass -c/--cleanbuild at the repository root: makepkg's default $srcdir
+# would be ./src, which is tracked source code in this repository. If a clean
+# build directory is needed use:
+#   BUILDDIR=/tmp/makepkg-tinyasr makepkg -f -c
+#
+# pkgver comes from the nearest v* git tag (v0.1.0 -> 0.1.0), or package.blood
+# when git history is unavailable. pkgrel is 1 at a release tag and counts
+# packaging-only commits reachable after that tag, so local and CI builds agree
+# and packaging fixes without a new tag get a higher pkgrel. Both can be
+# overridden:
+#   TINYASR_BLOOD_VERSION=0.1.0 TINYASR_BLOOD_PKGREL=2 makepkg -f
+
+pkgname=tinyasr-blood
+_base_tag=$(git -C "${startdir:-$PWD}" describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+pkgver=${TINYASR_BLOOD_VERSION:-}
+if [[ -z $pkgver ]]; then
+  pkgver=$_base_tag
+fi
+pkgver=${pkgver#v}
+if [[ -z $pkgver ]]; then
+  pkgver=$(sed -n 's/^[[:space:]]*version:[[:space:]]*"\([^"]*\)".*/\1/p' \
+    "${startdir:-$PWD}/package.blood" 2>/dev/null | head -n1)
+fi
+pkgver=${pkgver:-0.1.0}
+
+_pkgrel=1
+if [[ -n $_base_tag ]]; then
+  _pkgrel_commits=$(git -C "${startdir:-$PWD}" rev-list --count \
+    "${_base_tag}..HEAD" -- PKGBUILD 2>/dev/null || true)
+  _pkgrel=$(( ${_pkgrel_commits:-0} + 1 ))
+fi
+pkgrel=${TINYASR_BLOOD_PKGREL:-$_pkgrel}
+(( pkgrel >= 1 )) || pkgrel=1
+
+pkgdesc='Minimal real-time speech-to-text overlay for Wayland'
+arch=('x86_64')
+url='https://github.com/grigio/tinyasr-blood'
+license=('MIT' 'Apache-2.0')
+options=('!strip' '!debug')
+
+# Runtime libraries linked by the Blood binary and the C audio/ASR shim, plus
+# the Vulkan stack used by wgpu-native. wgpu-native is packaged in the AUR and
+# provides libwgpu_native.so and the WebGPU headers needed at build time.
+depends=(
+  'curl'              # libcurl.so.4: Hugging Face catalog and model downloads
+  'fontconfig'        # libfontconfig.so.1: UI font lookup
+  'freetype2'         # libfreetype.so.6: UI text rendering
+  'glibc'             # libc, libm, libpthread, libdl
+  'harfbuzz'          # libharfbuzz.so.0: UI text shaping
+  'json-c'            # libjson-c.so.5: model catalog parsing
+  'libgcc'            # libgcc_s.so.1
+  'libpulse'          # libpulse.so.0 + libpulse-simple.so.0: microphone capture
+  'libxcb'            # libxcb.so.1 + libxcb-randr.so.0: Blood UI backend
+  'libxkbcommon'      # libxkbcommon.so.0: keyboard handling
+  'vulkan-driver'     # Vulkan ICD used by wgpu-native (mesa/intel/radeon/nvidia)
+  'vulkan-icd-loader' # libvulkan.so.1: Vulkan loader used by wgpu-native
+  'wayland'           # libwayland-client.so.0: layer-shell overlay surface
+  'wgpu-native>=29'   # libwgpu_native.so: Blood UI GPU renderer (AUR)
+  'zlib'              # libz.so.1: gzipped TinyASR model files
+)
+makedepends=(
+  'clang'             # Blood uses Clang to compile the C shim and native packages
+  'lld'               # linker recommended by Blood
+)
+optdepends=(
+  'wtype: global caret typing into the focused application'
+  'pipewire-pulse: PulseAudio-compatible sound server for microphone capture'
+  'pulseaudio: PulseAudio sound server for microphone capture'
+)
+
+# The source tree is this checkout, so there is no source array and no network
+# download or checksum to update for every tag.
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir"
+  if ! command -v blood >/dev/null 2>&1; then
+    echo 'error: Blood compiler not found in PATH' >&2
+    echo 'Install Blood 0.0.26 from https://github.com/anomalyco/blood (or the AUR blood-lang package).' >&2
+    return 1
+  fi
+  blood build -o "$startdir/tinyasr_blood"
+}
+
+check() {
+  cd "$startdir"
+  if ! command -v blood >/dev/null 2>&1; then
+    echo 'error: Blood compiler not found in PATH' >&2
+    return 1
+  fi
+  blood check
+  blood test
+}
+
+package() {
+  install -Dm755 "$startdir/tinyasr_blood" "$pkgdir/usr/bin/tinyasr_blood"
+  install -Dm644 "$startdir/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$startdir/vendor/tinyasr/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE.tinyasr"
+}

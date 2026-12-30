@@ -51,14 +51,21 @@ manager above the stage for downloading and selecting TinyASR language packs.
 
 ## Requirements
 
-- Linux with Wayland (layer-shell and virtual-keyboard support through the
-  compositor; developed on COSMIC).
-- Blood compiler (`blood`) and a C compiler for the native shim.
-- `libpulse` and `libpulse-simple` development files, `zlib`, `libcurl`,
-  `json-c`, and `pthread`.
+- Linux x86_64 with Wayland (layer-shell and virtual-keyboard support through
+  the compositor; developed on COSMIC) and a working Vulkan driver.
+- Blood compiler 0.0.26 (`blood`, not in the official Arch repositories;
+  install it with the official installer or the AUR `blood-lang` package) and
+  Clang 19+ (`clang`, `lld`) for the native shim and Blood UI.
+- Development headers and libraries for `libpulse` and `libpulse-simple`,
+  `zlib`, `libcurl`, `json-c`, `wayland`, `libxkbcommon`, `libxcb`,
+  `freetype2`, `harfbuzz`, `fontconfig`, and `pthread`.
+- `wgpu-native` v29 (`libwgpu_native.so` and the `webgpu` headers; AUR package
+  `wgpu-native`) for the Blood UI GPU renderer.
 - `wtype` at runtime for global caret typing. The overlay still works for
   on-screen partial captions when `wtype` is unavailable, showing an alert in
   the caption when there is no active partial text.
+- A PulseAudio-compatible sound server (PipeWire with `pipewire-pulse`, or
+  PulseAudio) for microphone capture.
 - Rust and Cargo only if rebuilding the vendored tinyasr static library.
 
 ## Models
@@ -109,6 +116,42 @@ blood build
 `blood build` produces `./tinyasr_blood`. The native shim `src/audio_shim.c`
 is compiled and linked by the package's `ffi` configuration against `tinyasr`,
 PulseAudio, `zlib`, `libcurl` and `json-c`.
+
+## Arch Linux package
+
+The repository root contains a `PKGBUILD` that builds the current checkout
+into an Arch Linux package (`tinyasr-blood-<pkgver>-<pkgrel>-x86_64.pkg.tar.zst`).
+
+Runtime dependencies declared by the package:
+
+- `curl`, `fontconfig`, `freetype2`, `glibc`, `harfbuzz`, `json-c`, `libgcc`,
+  `libpulse`, `libxcb`, `libxkbcommon`, `wayland`, `wgpu-native>=29` (AUR),
+  `zlib`, `vulkan-icd-loader` and a `vulkan-driver` provider.
+- Optional: `wtype` for global caret typing, and `pipewire-pulse` or
+  `pulseaudio` for microphone capture.
+
+Build dependencies: `clang`, `lld`, and the Blood compiler 0.0.26 on `PATH`.
+Install `wgpu-native` from the AUR (or otherwise provide
+`libwgpu_native.so` and `/usr/include/webgpu`), then build and install locally
+from the repository root:
+
+```sh
+makepkg -f
+sudo pacman -U tinyasr-blood-*.pkg.tar.zst
+```
+
+Do not pass `-c` to `makepkg` at the repository root, because its default
+`$srcdir` (`./src`) is the tracked Blood source directory. For a clean build
+directory use `BUILDDIR=/tmp/makepkg-tinyasr makepkg -f -c`. The package
+version is taken from the nearest `v*` tag (or `package.blood` without git
+history); `pkgrel` is 1 at a tag and increases for packaging commits after it.
+Both can be overridden with `TINYASR_BLOOD_VERSION` and
+`TINYASR_BLOOD_PKGREL`.
+
+GitHub Actions builds this package on every `v*` tag push and attaches it to
+the tag's GitHub release. The workflow (`.github/workflows/arch-package.yml`)
+also updates the release description with the commits since the previous
+`v*` tag; existing tags can be rebuilt with `workflow_dispatch`.
 
 ## Run
 
@@ -190,6 +233,9 @@ compositor supports the virtual keyboard protocol used by `wtype`.
 | `vendor/tinyasr/` | Vendored tinyasr Rust engine and C API header. |
 | `vendor/lib/libtinyasr.a` | Prebuilt tinyasr static library linked into the overlay. |
 | `scripts/build_tinyasr.sh` | Rebuilds `vendor/lib/libtinyasr.a` from the vendored sources. |
+| `scripts/generate-changelog.sh` | Prints release notes with the commits since the previous `v*` tag. |
+| `PKGBUILD` | Arch Linux package recipe building the current checkout. |
+| `.github/workflows/arch-package.yml` | Builds and publishes the Arch package on every `v*` tag and updates release notes. |
 | `tests/` | Blood tests for config, model/theme helpers, focus probes and the app state machine. |
 | `package.blood` | Package metadata, UI and motion dependencies, and FFI C source/link configuration. |
 

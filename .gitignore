@@ -9,3 +9,6 @@
 /tinyasr_blood
 /vendor/tinyasr/target/
 /models/
+/pkg/
+/*.pkg.tar.zst
+/*.pkg.tar.zst.sig
