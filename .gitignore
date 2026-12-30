@@ -6,7 +6,7 @@
 *.exp
 *.o
 *.obj
-/tinyasr_blood
+/tinyasr-blood
 /vendor/tinyasr/target/
 /models/
 /pkg/

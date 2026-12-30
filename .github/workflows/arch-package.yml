@@ -1,11 +1,12 @@
 name: Arch package
 
-# Builds the tinyasr-blood Arch Linux package for every v* tag and attaches it
-# to that tag's GitHub release. The release body is updated with the commits
-# since the previous v* tag. Can also rebuild an existing tag manually.
+# Builds the tinyasr-blood (x86-64-v3) and tinyasr-blood-no-avx2 (baseline
+# x86-64) Arch Linux packages for every v* tag and attaches both to that tag's
+# GitHub release. The release body is updated with the commits since the
+# previous v* tag. Can also rebuild an existing tag manually.
 #
 # Triggers:
-#   push of a v* tag  build, update the release notes and upload the package
+#   push of a v* tag  build, update the release notes and upload the packages
 #   workflow_dispatch   rebuild an existing tag, e.g. after packaging changes
 
 on:
@@ -70,65 +71,101 @@ jobs:
       - name: Hand workspace to builder
         run: chown -R builder:builder "$GITHUB_WORKSPACE"
 
-      - name: Build package
+      - name: Build packages
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           version=${TAG#v}
-          mkdir -p /tmp/pkgout /tmp/makepkg-build
-          chown -R builder:builder /tmp/pkgout /tmp/makepkg-build
+          rm -rf /tmp/pkgout /tmp/makepkg-build-avx2 /tmp/makepkg-build-no-avx2
+          mkdir -p /tmp/pkgout /tmp/makepkg-build-avx2 /tmp/makepkg-build-no-avx2
+          chown -R builder:builder /tmp/pkgout /tmp/makepkg-build-avx2 /tmp/makepkg-build-no-avx2
           runuser -u builder -- env \
             HOME=/home/builder \
             PATH=/home/builder/.blood/bin:/usr/local/bin:/usr/bin:/bin \
             TINYASR_BLOOD_VERSION="$version" \
             PKGDEST=/tmp/pkgout \
-            BUILDDIR=/tmp/makepkg-build \
             bash -c '
               set -euo pipefail
               cd "$1"
               blood --version
-              makepkg --noconfirm --force
+              BUILDDIR=/tmp/makepkg-build-avx2 TINYASR_BLOOD_VARIANT=x86-64-v3 makepkg --noconfirm --force
+              BUILDDIR=/tmp/makepkg-build-no-avx2 TINYASR_BLOOD_VARIANT=no-avx2 makepkg --noconfirm --force
             ' _ "$GITHUB_WORKSPACE"
 
-      - name: Verify package
+      - name: Verify packages
         run: |
           set -euo pipefail
           shopt -s nullglob
-          pkgs=(/tmp/pkgout/tinyasr-blood-*.pkg.tar.zst)
-          (( ${#pkgs[@]} == 1 )) || {
-            echo "expected one package, found ${#pkgs[@]}" >&2
+          avx2_pkgs=(/tmp/pkgout/tinyasr-blood-[0-9]*.pkg.tar.zst)
+          noavx2_pkgs=(/tmp/pkgout/tinyasr-blood-no-avx2-*.pkg.tar.zst)
+          (( ${#avx2_pkgs[@]} == 1 )) || {
+            echo "expected one tinyasr-blood package, found ${#avx2_pkgs[@]}" >&2
             exit 1
           }
-          pkg=${pkgs[0]}
-          echo "Built $pkg"
-          bsdtar -tf "$pkg" | tee /tmp/pkglist.txt
-          for path in \
-            usr/bin/tinyasr_blood \
-            usr/share/applications/tinyasr-blood.desktop \
-            usr/share/icons/hicolor/scalable/apps/tinyasr-blood.svg \
-            usr/share/doc/tinyasr-blood/README.md \
-            usr/share/licenses/tinyasr-blood/LICENSE \
-            usr/share/licenses/tinyasr-blood/LICENSE.tinyasr \
-            usr/share/licenses/tinyasr-blood/LICENSE.wgpu-native.MIT \
-            usr/share/licenses/tinyasr-blood/LICENSE.wgpu-native.APACHE; do
-            grep -qx "$path" /tmp/pkglist.txt || {
-              echo "package is missing $path" >&2
+          (( ${#noavx2_pkgs[@]} == 1 )) || {
+            echo "expected one tinyasr-blood-no-avx2 package, found ${#noavx2_pkgs[@]}" >&2
+            exit 1
+          }
+
+          has_early_vex() {
+            local bin=$1 text_addr text_stop
+            text_addr=$(readelf -SW "$bin" | awk '$2 == ".text" { print "0x"$4; exit }')
+            text_stop=$(printf '0x%x' $(( text_addr + 0x400000 )))
+            objdump -d --no-show-raw-insn \
+              --start-address="$text_addr" --stop-address="$text_stop" "$bin" |
+              awk '/^[[:space:]]*[0-9a-f]+:/ && /\tv[a-z]/ { found=1 } END { exit found ? 0 : 1 }'
+          }
+
+          verify_pkg() {
+            local pkg=$1 pkgname=$2 expect_avx=$3
+            local list="/tmp/pkglist-$pkgname.txt"
+            echo "Built $pkg"
+            bsdtar -tf "$pkg" | tee "$list"
+            for path in \
+              usr/bin/tinyasr-blood \
+              usr/share/applications/tinyasr-blood.desktop \
+              usr/share/icons/hicolor/scalable/apps/tinyasr-blood.svg \
+              "usr/share/doc/$pkgname/README.md" \
+              "usr/share/licenses/$pkgname/LICENSE" \
+              "usr/share/licenses/$pkgname/LICENSE.tinyasr" \
+              "usr/share/licenses/$pkgname/LICENSE.wgpu-native.MIT" \
+              "usr/share/licenses/$pkgname/LICENSE.wgpu-native.APACHE"; do
+              grep -qx "$path" "$list" || {
+                echo "package $pkg is missing $path" >&2
+                exit 1
+              }
+            done
+            pacman -R --noconfirm tinyasr-blood >/dev/null 2>&1 || true
+            pacman -R --noconfirm tinyasr-blood-no-avx2 >/dev/null 2>&1 || true
+            pacman -U --noconfirm "$pkg"
+            test -x /usr/bin/tinyasr-blood
+            if ldd /usr/bin/tinyasr-blood | grep -q 'not found'; then
+              echo 'package has unresolved shared library dependencies' >&2
               exit 1
-            }
-          done
-          pacman -U --noconfirm "$pkg"
-          test -x /usr/bin/tinyasr_blood
-          if ldd /usr/bin/tinyasr_blood | grep -q 'not found'; then
-            echo 'package has unresolved shared library dependencies' >&2
-            exit 1
-          fi
-          if ldd /usr/bin/tinyasr_blood | grep -q 'libwgpu_native'; then
-            echo 'package unexpectedly links libwgpu_native dynamically' >&2
-            exit 1
-          fi
-          pacman -Qi tinyasr-blood | sed -n '1,40p'
+            fi
+            if ldd /usr/bin/tinyasr-blood | grep -q 'libwgpu_native'; then
+              echo 'package unexpectedly links libwgpu_native dynamically' >&2
+              exit 1
+            fi
+            local has_avx=0
+            if has_early_vex /usr/bin/tinyasr-blood; then
+              has_avx=1
+            fi
+            if [[ $has_avx != "$expect_avx" ]]; then
+              echo "package $pkgname expected early AVX code=$expect_avx, detected=$has_avx" >&2
+              exit 1
+            fi
+            if [[ $expect_avx == 0 ]] && readelf -n /usr/bin/tinyasr-blood | grep -q 'x86-64-v3'; then
+              echo 'package unexpectedly carries an x86-64-v3 ELF property' >&2
+              exit 1
+            fi
+            pacman -Qi "$pkgname" | sed -n '1,40p'
+          }
+
+          verify_pkg "${avx2_pkgs[0]}" tinyasr-blood 1
+          verify_pkg "${noavx2_pkgs[0]}" tinyasr-blood-no-avx2 0
 
       - name: Publish release
         env:
@@ -140,8 +177,8 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           shopt -s nullglob
           assets=(/tmp/pkgout/tinyasr-blood-*.pkg.tar.zst)
-          (( ${#assets[@]} == 1 )) || {
-            echo "expected one package, found ${#assets[@]}" >&2
+          (( ${#assets[@]} == 2 )) || {
+            echo "expected two packages, found ${#assets[@]}" >&2
             exit 1
           }
 
@@ -150,19 +187,25 @@ jobs:
             echo '<!-- release-notes -->'
             cat /tmp/changes.md
             echo
-            echo '## Arch Linux package'
+            echo '## Arch Linux packages'
             echo
             printf 'Built by GitHub Actions for tag `%s`.\n' "$TAG"
             echo
+            echo 'Two variants are attached. Both install `/usr/bin/tinyasr-blood`, the desktop launcher and the icon, so install only one:'
+            echo
+            echo '- `tinyasr-blood`: x86-64-v3 build with AVX2 for modern x86-64 CPUs.'
+            echo '- `tinyasr-blood-no-avx2`: baseline x86-64 build without AVX2 for older CPUs.'
+            echo
             echo '```sh'
-            echo 'sudo pacman -U tinyasr-blood-*.pkg.tar.zst'
+            echo 'sudo pacman -U tinyasr-blood-<version>-<pkgrel>-x86_64.pkg.tar.zst'
+            echo 'sudo pacman -U tinyasr-blood-no-avx2-<version>-<pkgrel>-x86_64.pkg.tar.zst'
             echo '```'
             echo
-            echo 'Runtime dependencies are declared by the package: curl, fontconfig, freetype2, glibc, harfbuzz, json-c, libgcc, libpulse, libxcb, libxkbcommon, vulkan-icd-loader, a vulkan-driver provider, wayland and zlib. wgpu-native v29 is statically linked from the official upstream release archive, so no wgpu-native package is needed. Optional: wtype for global caret typing, and pipewire-pulse or pulseaudio for microphone capture.'
+            echo 'Runtime dependencies are declared by the packages: curl, fontconfig, freetype2, glibc, harfbuzz, json-c, libgcc, libpulse, libxcb, libxkbcommon, vulkan-icd-loader, a vulkan-driver provider, wayland and zlib. wgpu-native v29 is statically linked from the official upstream release archive, so no wgpu-native package is needed. Optional: wtype for global caret typing, and pipewire-pulse or pulseaudio for microphone capture.'
             echo
-            echo 'The package also installs the TinyASR Blood desktop launcher and icon.'
+            echo 'The packages also install the TinyASR Blood desktop launcher and icon.'
             echo
-            echo 'Local build: `makepkg -f` from the repository root after installing the build dependencies (`clang`, `lld`, Blood 0.0.26). The PKGBUILD downloads the pinned wgpu-native v29 archive and links it statically.'
+            echo 'Local build from the repository root after installing the build dependencies (`clang`, `lld`, Blood 0.0.26): `makepkg -f` builds `tinyasr-blood` (x86-64-v3), and `TINYASR_BLOOD_VARIANT=no-avx2 makepkg -f` builds `tinyasr-blood-no-avx2` (baseline x86-64). The PKGBUILD downloads the pinned wgpu-native v29 archive and links it statically.'
           } > /tmp/generated-notes.md
 
           if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then

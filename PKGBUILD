@@ -1,8 +1,12 @@
 # Maintainer: grigio <https://github.com/grigio>
 #
-# Arch Linux package for tinyasr-blood. It builds the current checkout with the
-# Blood compiler and packages the overlay binary, desktop launcher, icon, README
-# and license files.
+# Arch Linux packages for tinyasr-blood. Two variants are built from the same
+# PKGBUILD and install the same /usr/bin/tinyasr-blood, desktop launcher and
+# icon, so they conflict and only one can be installed at a time:
+#   tinyasr-blood          x86-64-v3 build with AVX2 (default)
+#   tinyasr-blood-no-avx2  baseline x86-64 build without AVX2
+# Both build the current checkout with the Blood compiler and package the
+# overlay binary, desktop launcher, icon, README and license files.
 # Blood fetches its pinned Blood packages on the first build if they are not
 # already in the compiler cache.
 #
@@ -12,7 +16,8 @@
 #
 # Local build from the repository root:
 #   makepkg -f
-#   sudo pacman -U tinyasr-blood-*.pkg.tar.zst
+#   TINYASR_BLOOD_VARIANT=no-avx2 makepkg -f
+#   sudo pacman -U <package>.pkg.tar.zst
 #
 # Do not pass -c/--cleanbuild at the repository root: makepkg's default $srcdir
 # would be ./src, which is tracked source code in this repository. If a clean
@@ -26,7 +31,21 @@
 # overridden:
 #   TINYASR_BLOOD_VERSION=0.1.0 TINYASR_BLOOD_PKGREL=2 makepkg -f
 
-pkgname=tinyasr-blood
+case "${TINYASR_BLOOD_VARIANT:-x86-64-v3}" in
+  x86-64-v3|avx2|"")
+    _blood_cpu=x86-64-v3
+    _pkg_desc='Minimal real-time speech-to-text overlay for Wayland'
+    ;;
+  no-avx2|generic)
+    _blood_cpu=generic
+    _pkg_desc='Minimal real-time speech-to-text overlay for Wayland (baseline x86-64, no AVX2)'
+    ;;
+  *)
+    echo "error: unknown TINYASR_BLOOD_VARIANT: ${TINYASR_BLOOD_VARIANT}" >&2
+    exit 1
+    ;;
+esac
+
 _base_tag=$(git -C "${startdir:-$PWD}" describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
 pkgver=${TINYASR_BLOOD_VERSION:-}
 if [[ -z $pkgver ]]; then
@@ -48,7 +67,16 @@ fi
 pkgrel=${TINYASR_BLOOD_PKGREL:-$_pkgrel}
 (( pkgrel >= 1 )) || pkgrel=1
 
-pkgdesc='Minimal real-time speech-to-text overlay for Wayland'
+if [[ $_blood_cpu == generic ]]; then
+  pkgname=tinyasr-blood-no-avx2
+  pkgdesc=$_pkg_desc
+  provides=('tinyasr-blood')
+  conflicts=('tinyasr-blood')
+else
+  pkgname=tinyasr-blood
+  pkgdesc=$_pkg_desc
+  conflicts=('tinyasr-blood-no-avx2')
+fi
 arch=('x86_64')
 url='https://github.com/grigio/tinyasr-blood'
 license=('MIT' 'Apache-2.0')
@@ -120,7 +148,7 @@ for arg in "$@"; do
   esac
 done
 if [ "$link" -eq 1 ]; then
-  exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" -Wl,--allow-multiple-definition "$@"
+  exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" -fuse-ld=lld -Wl,--allow-multiple-definition "$@"
 fi
 exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" "$@"
 EOF
@@ -135,7 +163,8 @@ build() {
     return 1
   fi
   export BLOOD_CC="$srcdir/.wgpu-native/toolchain/bin/wgpu-cc"
-  blood build -o "$startdir/tinyasr_blood"
+  export BLOOD_CPU="$_blood_cpu"
+  blood build -o "$startdir/tinyasr-blood"
 }
 
 check() {
@@ -145,12 +174,13 @@ check() {
     return 1
   fi
   export BLOOD_CC="$srcdir/.wgpu-native/toolchain/bin/wgpu-cc"
+  export BLOOD_CPU="$_blood_cpu"
   blood check
   blood test
 }
 
 package() {
-  install -Dm755 "$startdir/tinyasr_blood" "$pkgdir/usr/bin/tinyasr_blood"
+  install -Dm755 "$startdir/tinyasr-blood" "$pkgdir/usr/bin/tinyasr-blood"
   install -Dm644 "$startdir/tinyasr-blood.desktop" \
     "$pkgdir/usr/share/applications/tinyasr-blood.desktop"
   install -Dm644 "$startdir/tinyasr-blood.svg" \

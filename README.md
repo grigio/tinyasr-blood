@@ -63,21 +63,28 @@ cannot inject text, the error appears in the caption line.
 
 ## Install on Arch Linux
 
-Tagged releases include an Arch package built by GitHub Actions. Download
-`tinyasr-blood-<version>-<pkgrel>-x86_64.pkg.tar.zst` from the release page and
-install it:
+Tagged releases include two Arch packages built by GitHub Actions. Both install
+the same `/usr/bin/tinyasr-blood` binary, desktop launcher and icon, so install
+only one:
+
+- `tinyasr-blood-<version>-<pkgrel>-x86_64.pkg.tar.zst`: x86-64-v3 build with
+  AVX2 for modern x86-64 CPUs.
+- `tinyasr-blood-no-avx2-<version>-<pkgrel>-x86_64.pkg.tar.zst`: baseline
+  x86-64 build without AVX2 for older CPUs.
 
 ```sh
-sudo pacman -U tinyasr-blood-*.pkg.tar.zst
+sudo pacman -U tinyasr-blood-[0-9]*.pkg.tar.zst
+# or
+sudo pacman -U tinyasr-blood-no-avx2-*.pkg.tar.zst
 ```
 
-The package declares these runtime dependencies: `curl`, `fontconfig`,
+The packages declare these runtime dependencies: `curl`, `fontconfig`,
 `freetype2`, `glibc`, `harfbuzz`, `json-c`, `libgcc`, `libpulse`, `libxcb`,
 `libxkbcommon`, `vulkan-icd-loader`, a `vulkan-driver` provider, `wayland` and
 `zlib`. wgpu-native v29 is statically linked into the binary from the official
 upstream release archive, so no wgpu-native package is required at build or run
 time. Optional dependencies are `wtype` and a PulseAudio-compatible server
-(`pipewire-pulse` or `pulseaudio`). The package also installs a desktop
+(`pipewire-pulse` or `pulseaudio`). The packages also install a desktop
 launcher (`tinyasr-blood.desktop`) and a scalable icon, so the overlay can be
 started from the application menu as **TinyASR Blood**.
 
@@ -87,17 +94,31 @@ pinned wgpu-native v29 release archive and links it statically):
 
 ```sh
 makepkg -f
-sudo pacman -U tinyasr-blood-*.pkg.tar.zst
+sudo pacman -U tinyasr-blood-[0-9]*.pkg.tar.zst
+```
+
+For the baseline x86-64 variant:
+
+```sh
+TINYASR_BLOOD_VARIANT=no-avx2 makepkg -f
+sudo pacman -U tinyasr-blood-no-avx2-*.pkg.tar.zst
 ```
 
 ## Build from source
 
 ```sh
-blood build
-./tinyasr_blood
+blood build -o tinyasr-blood
+./tinyasr-blood
 ```
 
-After installing the package, run `tinyasr_blood` or launch **TinyASR Blood**
+Blood defaults to x86-64-v3 (AVX2). For a baseline x86-64 binary on older CPUs,
+which would otherwise raise `Illegal instruction`, run:
+
+```sh
+BLOOD_CPU=generic blood build -o tinyasr-blood
+```
+
+After installing the package, run `tinyasr-blood` or launch **TinyASR Blood**
 from the application menu.
 
 ## Usage
@@ -156,9 +177,10 @@ writes `config.toml`.
 
 tinyasr-blood is released under the [MIT License](LICENSE). The vendored
 tinyasr engine in `vendor/tinyasr/` remains under its own Apache License 2.0
-(see `vendor/tinyasr/LICENSE`). The Arch package statically links wgpu-native
-(MIT and Apache License 2.0); its license files are installed under
-`/usr/share/licenses/tinyasr-blood/`.
+(see `vendor/tinyasr/LICENSE`). The Arch packages statically link wgpu-native
+(MIT and Apache License 2.0); their license files are installed under
+`/usr/share/licenses/tinyasr-blood/` or
+`/usr/share/licenses/tinyasr-blood-no-avx2/`.
 
 ## Credits
 
