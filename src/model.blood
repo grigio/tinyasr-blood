@@ -1,0 +1,467 @@
+namespace tinyasr_blood.model
+
+/// Overlay surface dimensions in logical points.
+pub const WINDOW_W: f32 = 224.0f32
+pub const WINDOW_H: f32 = 64.0f32
+pub const PANEL_MARGIN: f32 = 4.0f32
+pub const BAR_MAX_H: f32 = 26.0f32
+pub const BAR_MIN_H: f32 = 2.0f32
+pub const BAR_W: f32 = 5.0f32
+pub const BAR_GAP: f32 = 7.0f32
+pub const MAX_BARS: u64 = 5u64
+pub const BAR_COUNT: u64 = 5u64
+pub const PAUSE_W: f32 = 22.0f32
+pub const LANG_W: f32 = 40.0f32
+pub const LANG_GAP: f32 = 4.0f32
+pub const CLOSE_W: f32 = 22.0f32
+pub const CONTENT_PAD: f32 = 8.0f32
+pub const COMPACT_W: f32 = 78.0f32
+pub const COMPACT_H: f32 = 34.0f32
+pub const EXPANDED_H: f32 = 44.0f32
+pub const STAGE_H: f32 = 48.0f32
+pub const CAPTION_H: f32 = 16.0f32
+pub const CAPTION_W: f32 = 184.0f32
+pub const MAX_COMMITTED: u64 = 176u64
+pub const MAX_PARTIAL: u64 = 90u64
+pub const MAX_CAPTION: u64 = 30u64
+pub const PEAK_DECAY: f32 = 0.05f32
+pub const MODEL_MENU_H: f32 = 180.0f32
+pub const MODEL_PANEL_H: f32 = 168.0f32
+pub const MODEL_PANEL_W: f32 = 216.0f32
+pub const MODEL_ROW_H: f32 = 18.0f32
+pub const MODEL_LIST_H: f32 = 116.0f32
+pub const DEFAULT_MODEL: str = "en-es-it-pt.tzf.gz"
+
+pub const CATALOG_IDLE: i32 = 0i32
+pub const CATALOG_LOADING: i32 = 1i32
+pub const CATALOG_READY: i32 = 2i32
+pub const CATALOG_ERROR: i32 = 3i32
+pub const DOWNLOAD_IDLE: i32 = 0i32
+pub const DOWNLOAD_RUNNING: i32 = 1i32
+pub const DOWNLOAD_DONE: i32 = 2i32
+pub const DOWNLOAD_ERROR: i32 = 3i32
+pub const DOWNLOAD_CANCELED: i32 = 4i32
+
+/// Option code for per-utterance automatic language detection.
+pub const AUTO_LANG: str = "auto"
+
+/// Total layer surface height with the model menu above the fixed stage and caption.
+pub fn window_height(menu_open: bool) -> f32 {
+    if menu_open { WINDOW_H + MODEL_MENU_H } else { WINDOW_H }
+}
+
+/// Returns a safe ASR model file name, or an empty string when invalid.
+pub fn normalize_model(raw: str) -> str {
+    let value = lower_ascii(raw.trim())
+    if value.is_empty() || value.len() > 96u64 { return "" }
+    if value.byte(0u64) == 46u8 { return "" }
+    if !value.ends_with(".tzf.gz") { return "" }
+    for i in 0..value.len() {
+        let b = value.byte(i)
+        let safe = (b >= 97u8 && b <= 122u8)
+            || (b >= 65u8 && b <= 90u8)
+            || (b >= 48u8 && b <= 57u8)
+            || b == 45u8
+            || b == 95u8
+            || b == 46u8
+        if !safe { return "" }
+        if b == 46u8 && i + 1u64 < value.len() && value.byte(i + 1u64) == 46u8 {
+            return ""
+        }
+    }
+    value
+}
+
+pub fn format_size(bytes: u64) -> str {
+    if bytes >= 1048576u64 {
+        "${bytes / 1048576u64} MB"
+    } else if bytes >= 1024u64 {
+        "${bytes / 1024u64} KB"
+    } else {
+        "${bytes} B"
+    }
+}
+
+pub fn progress_percent(done: u64, total: u64) -> u32 {
+    if total == 0u64 { return 0u32 }
+    let scaled = if done >= total { 100u64 } else { (done * 100u64) / total }
+    scaled.to_u32()
+}
+
+/// The four language codes of the default model, used by the language button.
+pub fn chip_code(index: u32) -> str {
+    match index {
+        0u32 => "en"
+        1u32 => "es"
+        2u32 => "it"
+        3u32 => "pt"
+        _ => ""
+    }
+}
+
+pub fn chip_count() -> u32 { 4u32 }
+
+pub fn lang_label(code: str) -> str {
+    if code == AUTO_LANG { "AUTO" }
+    else if code == "en" { "EN" }
+    else if code == "es" { "ES" }
+    else if code == "it" { "IT" }
+    else if code == "pt" { "PT" }
+    else { upper_ascii(code) }
+}
+
+priv fn lower_ascii(s: str) -> str {
+    let out = std.text.with_capacity(s.len())
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b >= 65u8 && b <= 90u8 {
+            out.push_byte(b + 32u8)
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out
+}
+
+/// Returns a trimmed, lowercase supported language code, or an empty string when unknown.
+pub fn normalize_lang(raw: str) -> str {
+    let code = lower_ascii(raw.trim())
+    if code == AUTO_LANG {
+        return AUTO_LANG.clone()
+    }
+    for i in 0..chip_count().to_u64() {
+        if code == chip_code(i.to_u32()) {
+            return code.clone()
+        }
+    }
+    ""
+}
+
+priv fn lang_option_at(index: u64, base: u64, langs: Vec<str>) -> str {
+    if index < base {
+        if index < langs.len() {
+            langs[index].clone()
+        } else {
+            chip_code(index.to_u32())
+        }
+    } else if index == base {
+        AUTO_LANG.clone()
+    } else {
+        ""
+    }
+}
+
+/// Returns the next language after `current`, wrapping around. Falls back to
+/// the default language order when the backend reports no language list, and
+/// appends the automatic detection option after the fixed languages.
+pub fn next_lang(current: str, langs: Vec<str>) -> str {
+    let base = if langs.len() > 0u64 { langs.len() } else { chip_count().to_u64() }
+    let has_auto = {
+        let found = false
+        for i in 0..langs.len() {
+            if langs[i] == AUTO_LANG {
+                found = true
+            }
+        }
+        found
+    }
+    let total = if has_auto { base } else { base + 1u64 }
+    if total == 0u64 {
+        return current.clone()
+    }
+    let idx: u64 = total
+    for i in 0..total {
+        let code = lang_option_at(i, base, langs)
+        if code == current {
+            idx = i
+            break
+        }
+    }
+    let next_idx = if idx >= total || idx + 1u64 >= total { 0u64 } else { idx + 1u64 }
+    let next_code = lang_option_at(next_idx, base, langs)
+    if next_code.is_empty() { current.clone() } else { next_code }
+}
+
+pub fn upper_ascii(s: str) -> str {
+    let out = std.text.with_capacity(s.len())
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b >= 97u8 && b <= 122u8 {
+            out.push_byte(b - 32u8)
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out
+}
+
+pub fn clamp01(v: f32) -> f32 {
+    if !std.f32.is_finite(v) { return 0.0f32 }
+    if v < 0.0f32 { 0.0f32 } else if v > 1.0f32 { 1.0f32 } else { v }
+}
+
+/// Number of equalizer bars to display for `total` backend bands.
+pub fn visible_bar_count(total: u64) -> u64 {
+    if total > MAX_BARS { MAX_BARS } else { total }
+}
+
+/// Fixed width reserved for the full five-bar voice stage.
+pub fn bars_span() -> f32 {
+    MAX_BARS.to_f32() * BAR_W + (MAX_BARS - 1u64).to_f32() * BAR_GAP
+}
+
+/// Equal gap between the pause button, voice bars and right control cluster
+/// inside the panel's padded content row.
+pub fn voice_gap(panel_w: f32) -> f32 {
+    let inner = panel_w - CONTENT_PAD * 2.0f32
+    let right = LANG_W + LANG_GAP + CLOSE_W
+    let free = inner - PAUSE_W - bars_span() - right
+    if free > 0.0f32 { free * 0.5f32 } else { 0.0f32 }
+}
+
+/// Horizontal center of the voice animation in panel-local coordinates.
+pub fn voice_center_x(panel_w: f32) -> f32 {
+    CONTENT_PAD + PAUSE_W + voice_gap(panel_w) + bars_span() * 0.5f32
+}
+
+/// Fixed width of the language and close controls together.
+pub fn right_span() -> f32 {
+    LANG_W + LANG_GAP + CLOSE_W
+}
+
+/// Width of the expanded panel inside the horizontal window margins.
+pub fn full_panel_w() -> f32 {
+    WINDOW_W - PANEL_MARGIN * 2.0f32
+}
+
+/// Animated panel width between the compact voice pill and the expanded controls pill.
+pub fn panel_width(reveal: f32) -> f32 {
+    let r = clamp01(reveal)
+    let full = full_panel_w()
+    COMPACT_W + (full - COMPACT_W) * r
+}
+
+/// Animated panel height between the compact voice pill and the expanded controls pill.
+pub fn panel_height(reveal: f32) -> f32 {
+    let r = clamp01(reveal)
+    COMPACT_H + (EXPANDED_H - COMPACT_H) * r
+}
+
+/// Vertical space above and below the panel inside the stage area.
+pub fn stage_gap(panel_h: f32) -> f32 {
+    if STAGE_H > panel_h { (STAGE_H - panel_h) * 0.5f32 } else { 0.0f32 }
+}
+
+/// Horizontal content padding revealed as the pill expands.
+pub fn reveal_pad_x(reveal: f32) -> f32 {
+    CONTENT_PAD * clamp01(reveal)
+}
+
+/// Width of the clipped pause-button slot at `reveal`.
+pub fn reveal_pause_slot_w(reveal: f32) -> f32 {
+    PAUSE_W * clamp01(reveal)
+}
+
+/// Width of the clipped language/close slot at `reveal`.
+pub fn reveal_right_slot_w(reveal: f32) -> f32 {
+    right_span() * clamp01(reveal)
+}
+
+/// Gap between the voice stage and the control slots while morphing.
+pub fn reveal_gap(reveal: f32) -> f32 {
+    let r = clamp01(reveal)
+    let compact_gap = if COMPACT_W > bars_span() { (COMPACT_W - bars_span()) * 0.5f32 } else { 0.0f32 }
+    let full_gap = voice_gap(full_panel_w())
+    compact_gap + (full_gap - compact_gap) * r
+}
+
+/// Horizontal center of the voice animation as the panel morphs.
+pub fn reveal_voice_center_x(reveal: f32) -> f32 {
+    let r = clamp01(reveal)
+    reveal_pad_x(r) + reveal_pause_slot_w(r) + reveal_gap(r) + bars_span() * 0.5f32
+}
+
+pub fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
+    if !(edge1 > edge0) {
+        return if x >= edge1 { 1.0f32 } else { 0.0f32 }
+    }
+    let t = clamp01((x - edge0) / (edge1 - edge0))
+    t * t * (3.0f32 - 2.0f32 * t)
+}
+
+/// Fade-in for the pause button during the hover reveal.
+pub fn pause_opacity(reveal: f32) -> f32 {
+    smoothstep(0.05f32, 0.55f32, clamp01(reveal))
+}
+
+/// Fade-in for the language button during the hover reveal.
+pub fn lang_opacity(reveal: f32) -> f32 {
+    smoothstep(0.15f32, 0.72f32, clamp01(reveal))
+}
+
+/// Fade-in for the close button during the hover reveal.
+pub fn close_opacity(reveal: f32) -> f32 {
+    smoothstep(0.25f32, 0.86f32, clamp01(reveal))
+}
+
+/// Bounded caption shown in the overlay while speech is still unconfirmed.
+pub fn caption(partial: str) -> str {
+    tail_bytes(partial, MAX_CAPTION)
+}
+
+pub fn is_error_status(status: str) -> bool {
+    status == "ERROR" || status == "MIC ERROR"
+}
+
+pub fn status_label(status: str) -> str {
+    if status == "LISTENING" { "LIVE" }
+    else if status == "LOADING" { "BOOT" }
+    else if status == "MIC ERROR" { "MIC ERR" }
+    else if status == "ERROR" { "FAULT" }
+    else if status == "STOPPED" { "IDLE" }
+    else if status.is_empty() { "BOOT" }
+    else { upper_ascii(status) }
+}
+
+/// Message shown in the transcript panel while there is no speech yet.
+pub fn placeholder(status: str, error: str) -> str {
+    if !error.is_empty() { return error.clone() }
+    if status == "LOADING" || status.is_empty() { return "// loading acoustic models..." }
+    if status == "STOPPED" { return "// session stopped" }
+    if status == "MIC ERROR" { return "// microphone unavailable" }
+    if status == "ERROR" { return "// recognizer unavailable" }
+    "// listening for speech..."
+}
+
+/// Keeps the last `max_bytes` of `s`, starting on a UTF-8 boundary and, when
+/// possible, on a word boundary, so the live transcript stays bounded.
+pub fn tail_bytes(s: str, max_bytes: u64) -> str {
+    if s.len() <= max_bytes { return s.clone() }
+    let at = s.len() - max_bytes
+    at = s.floor_char_boundary(at)
+    let start = match std.text.find_byte_from(s, at, |b| b == 32u8) {
+        .Some(i) => if i + 1u64 < s.len() { i + 1u64 } else { at }
+        .None => at
+    }
+    let out = std.text.with_capacity(s.len() - start)
+    out.push(s[start..])
+    out
+}
+
+fn leading_spaces(s: str) -> u64 {
+    let i: u64 = 0u64
+    while i < s.len && s.byte(i) == 32u8 {
+        i += 1u64
+    }
+    i
+}
+
+/// Joins `base` and `extra` with a single space only when neither side already
+/// supplies whitespace at the seam.
+pub fn append_joined(base: str, extra: str) -> str {
+    let skip = leading_spaces(extra)
+    if skip >= extra.len { return base.clone() }
+    if base.is_empty() {
+        let out = std.text.with_capacity(extra.len - skip)
+        out.push(extra[skip..])
+        return out
+    }
+    let out = std.text.with_capacity(base.len + extra.len + 1u64)
+    out.push(base)
+    if base.byte(base.len - 1u64) != 32u8 {
+        out.push(" ")
+    }
+    out.push(extra[skip..])
+    out
+}
+
+/// Builds the live caption shown while the transcript is not being edited: the
+/// bounded committed tail plus any in-flight partial words.
+pub fn compose_live(committed: str, partial: str) -> str {
+    let c = tail_bytes(committed, MAX_COMMITTED)
+    let p = tail_bytes(partial, MAX_PARTIAL)
+    if c.is_empty() { return p }
+    if p.is_empty() { return c }
+    let out = std.text.with_capacity(c.len + p.len + 1u64)
+    out.push(c)
+    if c.byte(c.len - 1u64) != 32u8 && p.byte(0u64) != 32u8 {
+        out.push(" ")
+    }
+    out.push(p)
+    out
+}
+
+/// Returns the newly committed suffix when `current` extends `previous`, or an
+/// empty string when the recognizer rewrote the transcript instead.
+pub fn committed_delta(previous: str, current: str) -> str {
+    if previous.is_empty() { return current.clone() }
+    if current.len <= previous.len { return "" }
+    if current[0..previous.len] == previous {
+        current[previous.len..].clone()
+    } else {
+        ""
+    }
+}
+
+/// Display height in points for an equalizer bar of energy `value` (0..1),
+/// easing upward response and keeping a small idle ripple when quiet.
+pub fn bar_height(value: f32, idle: f32) -> f32 {
+    let v = clamp01(value)
+    let ripple = clamp01(idle)
+    let eased = 1.0f32 - (1.0f32 - v) * (1.0f32 - v)
+    let active = BAR_MIN_H + (BAR_MAX_H - BAR_MIN_H) * eased
+    let calm = BAR_MIN_H + ripple * 3.2f32
+    let h = if active < calm { calm } else { active }
+    if h > BAR_MAX_H { BAR_MAX_H } else { h }
+}
+
+/// Combines backend band energy, aggregate level and an idle wave into the
+/// target display energy for one bar.
+pub fn bar_energy(speaking: bool, raw: f32, level: f32, wave: f32) -> f32 {
+    let band = clamp01(raw)
+    if speaking {
+        clamp01(band * 0.60f32 + clamp01(level) * (0.14f32 + 0.66f32 * clamp01(wave)))
+    } else {
+        band * 0.36f32
+    }
+}
+
+/// Target energy for bar `index` at the current tick.
+pub fn display_energy(speaking: bool, raw: f32, level: f32, tick: u64, index: u64) -> f32 {
+    bar_energy(speaking, raw, level, idle_wave(tick, index))
+}
+
+/// Snaps upward quickly and decays gently so bars move without jitter.
+pub fn smooth_bar(previous: f32, target: f32) -> f32 {
+    let prev = clamp01(previous)
+    let t = clamp01(target)
+    if t >= prev {
+        prev + (t - prev) * 0.58f32
+    } else {
+        prev + (t - prev) * 0.22f32
+    }
+}
+
+/// Peaks fall back toward the current bar value at a steady rate.
+pub fn next_peak(previous: f32, value: f32) -> f32 {
+    let prev = clamp01(previous)
+    let v = clamp01(value)
+    let fallen = if prev > PEAK_DECAY { prev - PEAK_DECAY } else { 0.0f32 }
+    if v > fallen { v } else { fallen }
+}
+
+/// Smooth idle wave phase for bar `index` at tick `tick` (33 ms units).
+pub fn idle_wave(tick: u64, index: u64) -> f32 {
+    let t = (tick % 100000u64).to_f32() * 0.033f32
+    let x = index.to_f32()
+    let a = std.f32.sin(t * 2.6f32 - x * 0.72f32)
+    let b = std.f32.sin(t * 1.35f32 + x * 0.41f32 + 1.1f32)
+    clamp01(0.5f32 + 0.34f32 * a + 0.16f32 * b)
+}
+
+/// Pulse alpha for the live indicator dot.
+pub fn pulse_alpha(tick: u64, speaking: bool) -> f32 {
+    if speaking { return 1.0f32 }
+    let t = (tick % 100000u64).to_f32() * 0.033f32
+    0.55f32 + 0.35f32 * std.f32.sin(t * 3.0f32)
+}

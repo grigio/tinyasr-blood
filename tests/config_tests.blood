@@ -1,0 +1,113 @@
+namespace tinyasr_blood.config_tests
+
+test "config saves and loads language, theme and model as TOML under home" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.unset("XDG_CONFIG_HOME")
+        std.sys.Env.Test.set("HOME", "/home/alice")
+        assert tinyasr_blood.config.config_dir() == "/home/alice/.config/tinyasr-blood"
+        assert tinyasr_blood.config.config_path() == "/home/alice/.config/tinyasr-blood/config.toml"
+        assert tinyasr_blood.config.models_dir() == "/home/alice/.config/tinyasr-blood/models"
+        assert tinyasr_blood.config.load_lang() == ""
+        assert tinyasr_blood.config.load_theme() == ""
+        assert tinyasr_blood.config.load_model() == ""
+
+        tinyasr_blood.config.save_lang("it")
+        let raw = std.sys.Fs.read_text("/home/alice/.config/tinyasr-blood/config.toml") ?? ""
+        assert raw == "language = \"it\"\n"
+        assert tinyasr_blood.config.load_lang() == "it"
+        assert tinyasr_blood.config.load_theme() == ""
+        assert tinyasr_blood.config.load_model() == ""
+
+        tinyasr_blood.config.save_theme("ice")
+        tinyasr_blood.config.save_model("ja.tzf.gz")
+        assert tinyasr_blood.config.load_lang() == "it"
+        assert tinyasr_blood.config.load_theme() == "ice"
+        assert tinyasr_blood.config.load_model() == "ja.tzf.gz"
+        let full = std.sys.Fs.read_text("/home/alice/.config/tinyasr-blood/config.toml") ?? ""
+        assert full == "language = \"it\"\ntheme = \"ice\"\nmodel = \"ja.tzf.gz\"\n"
+
+        // Updating one field preserves the other persisted values.
+        tinyasr_blood.config.save_lang("auto")
+        assert tinyasr_blood.config.load_lang() == "auto"
+        assert tinyasr_blood.config.load_theme() == "ice"
+        assert tinyasr_blood.config.load_model() == "ja.tzf.gz"
+    }
+}
+
+test "config honors XDG_CONFIG_HOME when set" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.set("XDG_CONFIG_HOME", "/xdg")
+        std.sys.Env.Test.set("HOME", "/home/alice")
+        assert tinyasr_blood.config.config_dir() == "/xdg/tinyasr-blood"
+        assert tinyasr_blood.config.config_path() == "/xdg/tinyasr-blood/config.toml"
+        assert tinyasr_blood.config.models_dir() == "/xdg/tinyasr-blood/models"
+        tinyasr_blood.config.save_lang("pt")
+        let raw = std.sys.Fs.read_text("/xdg/tinyasr-blood/config.toml") ?? ""
+        assert raw == "language = \"pt\"\n"
+        assert tinyasr_blood.config.load_lang() == "pt"
+    }
+}
+
+test "config parser handles comments and quotes and ignores stray language files" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.unset("XDG_CONFIG_HOME")
+        std.sys.Env.Test.set("HOME", "/home/alice")
+        let ok: bool = try {
+            std.sys.Fs.make_dir_all("/home/alice/.config/tinyasr-blood")?
+            std.sys.Fs.write_atomic(
+                "/home/alice/.config/tinyasr-blood/config.toml",
+                "# tinyasr config\nlanguage = 'es' # inline\ntheme = \"amber\"\nmodel = en-ru-uk.tzf.gz\n",
+            )?
+            true
+        } catch {
+            std.sys.IoError { .. } => false
+        }
+        assert ok
+        let cfg = tinyasr_blood.config.load()
+        assert cfg.language == "es"
+        assert cfg.theme == "amber"
+        assert cfg.model == "en-ru-uk.tzf.gz"
+        assert tinyasr_blood.config.load_theme() == "amber"
+
+        // Config comes only from config.toml; unrelated language files are ignored.
+        let ok2: bool = try {
+            std.sys.Fs.write_atomic("/home/alice/.config/tinyasr-blood/config.toml", "theme = \"acid\"\n")?
+            std.sys.Fs.write_atomic("/home/alice/.config/tinyasr-blood/language", "it\n")?
+            true
+        } catch {
+            std.sys.IoError { .. } => false
+        }
+        assert ok2
+        assert tinyasr_blood.config.load_lang() == ""
+        assert tinyasr_blood.config.load_theme() == "acid"
+        tinyasr_blood.config.save_lang("pt")
+        assert tinyasr_blood.config.load_lang() == "pt"
+        assert tinyasr_blood.config.load_theme() == "acid"
+    }
+}
+
+test "config save round trips escaped values and is ignored without HOME" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.unset("XDG_CONFIG_HOME")
+        std.sys.Env.Test.set("HOME", "/home/alice")
+        let cfg = tinyasr_blood.config.Config {
+            language: "en"
+            theme: "crimson"
+            model: "a\"b\\c.tzf.gz"
+        }
+        tinyasr_blood.config.save(cfg)
+        let back = tinyasr_blood.config.load()
+        assert back.language == "en"
+        assert back.theme == "crimson"
+        assert back.model == "a\"b\\c.tzf.gz"
+
+        std.sys.Env.Test.unset("HOME")
+        assert tinyasr_blood.config.config_dir() == ""
+        assert tinyasr_blood.config.config_path() == ""
+        assert tinyasr_blood.config.models_dir() == ""
+        tinyasr_blood.config.save_lang("it")
+        assert tinyasr_blood.config.load_lang() == ""
+        assert tinyasr_blood.config.load_theme() == ""
+        assert tinyasr_blood.config.load_model() == ""
+    }
+}

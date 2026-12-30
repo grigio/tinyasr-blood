@@ -1,0 +1,1902 @@
+namespace tinyasr_blood.app
+
+const MODEL_VAD: str = "silero_vad.onnx.gz"
+
+/// Edge boundary between the pure UI state machine and the native audio shim
+/// plus compositor focus query. Tests provide an in-memory fake layer.
+pub service Backend {
+    fn start(asr_path: str, vad_path: str, lang: str) -> i32
+    fn stop()
+    fn set_lang(lang: str) -> i32
+    fn clear()
+    fn retry() -> i32
+    fn set_paused(paused: bool)
+    fn version() -> u32
+    fn status() -> str
+    fn error() -> str
+    fn lang() -> str
+    fn snapshot() -> u64
+    fn snapshot_committed() -> str
+    fn snapshot_partial() -> str
+    fn level() -> f32
+    fn speaking() -> bool
+    fn eou() -> f32
+    fn lang_count() -> i32
+    fn lang_at(index: u32) -> str
+    fn bar_count() -> u32
+    fn bar(index: u32) -> f32
+    fn out_set_enabled(on: bool) -> i32
+    fn out_set_paused(paused: bool)
+    fn out_available() -> bool
+    fn out_error() -> str
+    fn panel_has_key_focus(host: u64) -> bool
+    fn load_lang() -> str
+    fn save_lang(lang: str)
+    fn load_theme() -> str
+    fn save_theme(theme: str)
+    fn load_model() -> str
+    fn save_model(model: str)
+    fn resize_window(host: u64, w: f32, h: f32) -> u64
+    fn models_catalog_state() -> i32
+    fn models_catalog_refresh() -> i32
+    fn models_catalog_error() -> str
+    fn models_count() -> i32
+    fn models_name(index: u32) -> str
+    fn models_size(index: u32) -> u64
+    fn models_installed(name: str) -> bool
+    fn models_download_start(name: str) -> i32
+    fn models_download_cancel()
+    fn models_download_state() -> i32
+    fn models_download_name() -> str
+    fn models_download_done() -> u64
+    fn models_download_total() -> u64
+    fn models_download_error() -> str
+    fn models_dir() -> str
+}
+
+pub layer Backend.Live: Backend needs { tinyasr_blood.sys.TasrSys, ui.WindowHost, std.sys.Fs, std.sys.Env } {
+    fn start(asr_path: str, vad_path: str, lang: str) -> i32 {
+        tinyasr_blood.sys.start(asr_path, vad_path, lang)
+    }
+
+    fn stop() {
+        tinyasr_blood.sys.TasrSys.stop()
+    }
+
+    fn set_lang(lang: str) -> i32 {
+        tinyasr_blood.sys.set_lang(lang)
+    }
+
+    fn clear() {
+        tinyasr_blood.sys.TasrSys.clear()
+    }
+
+    fn retry() -> i32 {
+        tinyasr_blood.sys.TasrSys.retry()
+    }
+
+    fn set_paused(paused: bool) {
+        tinyasr_blood.sys.TasrSys.set_paused(if paused { 1i32 } else { 0i32 })
+    }
+
+    fn version() -> u32 {
+        tinyasr_blood.sys.TasrSys.version()
+    }
+
+    fn status() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.status())
+    }
+
+    fn error() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.error())
+    }
+
+    fn lang() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.lang())
+    }
+
+    fn snapshot() -> u64 {
+        tinyasr_blood.sys.TasrSys.snapshot()
+    }
+
+    fn snapshot_committed() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.snapshot_committed())
+    }
+
+    fn snapshot_partial() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.snapshot_partial())
+    }
+
+    fn level() -> f32 {
+        tinyasr_blood.sys.TasrSys.level()
+    }
+
+    fn speaking() -> bool {
+        tinyasr_blood.sys.TasrSys.speaking() != 0i32
+    }
+
+    fn eou() -> f32 {
+        tinyasr_blood.sys.TasrSys.eou()
+    }
+
+    fn lang_count() -> i32 {
+        tinyasr_blood.sys.TasrSys.lang_count()
+    }
+
+    fn lang_at(index: u32) -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.lang_at(index))
+    }
+
+    fn bar_count() -> u32 {
+        tinyasr_blood.sys.TasrSys.bar_count()
+    }
+
+    fn bar(index: u32) -> f32 {
+        tinyasr_blood.sys.TasrSys.bar(index)
+    }
+
+    fn out_set_enabled(on: bool) -> i32 {
+        tinyasr_blood.sys.TasrSys.out_set_enabled(if on { 1i32 } else { 0i32 })
+    }
+
+    fn out_set_paused(paused: bool) {
+        tinyasr_blood.sys.TasrSys.out_set_paused(if paused { 1i32 } else { 0i32 })
+    }
+
+    fn out_available() -> bool {
+        tinyasr_blood.sys.TasrSys.out_available() != 0i32
+    }
+
+    fn out_error() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.out_error())
+    }
+
+    fn panel_has_key_focus(host: u64) -> bool {
+        if host == 0u64 {
+            return false
+        }
+        ui.WindowHost.panel_has_key_focus(host) == 1u64
+    }
+
+    fn load_lang() -> str {
+        tinyasr_blood.config.load_lang()
+    }
+
+    fn save_lang(lang: str) {
+        tinyasr_blood.config.save_lang(lang)
+    }
+
+    fn load_theme() -> str {
+        tinyasr_blood.config.load_theme()
+    }
+
+    fn save_theme(theme: str) {
+        tinyasr_blood.config.save_theme(theme)
+    }
+
+    fn load_model() -> str {
+        tinyasr_blood.config.load_model()
+    }
+
+    fn save_model(model: str) {
+        tinyasr_blood.config.save_model(model)
+    }
+
+    fn resize_window(host: u64, w: f32, h: f32) -> u64 {
+        if host == 0u64 {
+            return 0u64
+        }
+        let wf = if !std.f32.is_finite(w) || w < 10.0f32 {
+            10.0f32
+        } else if w > 16384.0f32 {
+            16384.0f32
+        } else {
+            w
+        }
+        let hf = if !std.f32.is_finite(h) || h < 10.0f32 {
+            10.0f32
+        } else if h > 16384.0f32 {
+            16384.0f32
+        } else {
+            h
+        }
+        ui.WindowHost.set_logical_size(host, wf.to_u32(), hf.to_u32())
+        1u64
+    }
+
+    fn models_catalog_state() -> i32 {
+        tinyasr_blood.sys.TasrSys.models_catalog_state()
+    }
+
+    fn models_catalog_refresh() -> i32 {
+        tinyasr_blood.sys.TasrSys.models_catalog_refresh()
+    }
+
+    fn models_catalog_error() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.models_catalog_error())
+    }
+
+    fn models_count() -> i32 {
+        tinyasr_blood.sys.TasrSys.models_count()
+    }
+
+    fn models_name(index: u32) -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.models_name(index))
+    }
+
+    fn models_size(index: u32) -> u64 {
+        tinyasr_blood.sys.TasrSys.models_size(index)
+    }
+
+    fn models_installed(name: str) -> bool {
+        tinyasr_blood.sys.models_installed(name)
+    }
+
+    fn models_download_start(name: str) -> i32 {
+        tinyasr_blood.sys.models_download_start(name)
+    }
+
+    fn models_download_cancel() {
+        tinyasr_blood.sys.TasrSys.models_download_cancel()
+    }
+
+    fn models_download_state() -> i32 {
+        tinyasr_blood.sys.TasrSys.models_download_state()
+    }
+
+    fn models_download_name() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.models_download_name())
+    }
+
+    fn models_download_done() -> u64 {
+        tinyasr_blood.sys.TasrSys.models_download_done()
+    }
+
+    fn models_download_total() -> u64 {
+        tinyasr_blood.sys.TasrSys.models_download_total()
+    }
+
+    fn models_download_error() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.models_download_error())
+    }
+
+    fn models_dir() -> str {
+        tinyasr_blood.sys.cstr_text(tinyasr_blood.sys.TasrSys.models_dir())
+    }
+}
+
+pub enum Msg {
+    Start
+    Timer
+    Noop
+    CycleTheme
+    SelectLang { index: u32 }
+    CycleLang
+    Clear
+    Retry
+    TogglePause
+    ToggleOutput
+    ToggleModels
+    CloseModels
+    RefreshModels
+    SelectModel { name: str }
+    DownloadModel { name: str }
+    CancelDownload
+    RetryDownload
+    Quit
+    FieldChanged { change: ui.FieldChange }
+    FocusChanged { focused: bool }
+    BlurField
+}
+
+pub struct ModelEntry {
+    pub name: str = ""
+    pub size: u64 = 0u64
+    pub installed: bool = false
+}
+
+pub struct State {
+    pub host: u64 = 0u64
+    pub theme: tinyasr_blood.theme.Theme = .Crimson
+    pub field: ui.TextField = ui.TextField {}
+    pub focused: bool = false
+    pub focus_grace: u64 = 0u64
+    pub edited: bool = false
+    pub asr_rev: u64 = 0u64
+    pub committed: str = ""
+    pub partial: str = ""
+    pub applied_committed: str = ""
+    pub status: str = "LOADING"
+    pub error: str = ""
+    pub lang: str = "en"
+    pub model: str = "en-es-it-pt.tzf.gz"
+    pub version: u32 = 0u32
+    pub langs: Vec<str>
+    pub langs_pending: bool = false
+    pub bars: Vec<f32>
+    pub shown: Vec<f32>
+    pub peaks: Vec<f32>
+    pub level: f32 = 0.0f32
+    pub speaking: bool = false
+    pub eou: f32 = 0.0f32
+    pub tick: u64 = 0u64
+    pub out_enabled: bool = true
+    pub out_available: bool = true
+    pub out_error: str = ""
+    pub out_paused: bool = false
+    pub paused: bool = false
+    pub overlay_focus: bool = false
+    pub quit_requested: bool = false
+    pub menu_open: bool = false
+    pub catalog: Vec<ModelEntry>
+    pub catalog_state: i32 = 0i32
+    pub catalog_error: str = ""
+    pub catalog_dirty: bool = false
+    pub download_state: i32 = 0i32
+    pub download_name: str = ""
+    pub download_done: u64 = 0u64
+    pub download_total: u64 = 0u64
+    pub download_error: str = ""
+}
+
+pub fn initial_state(host: u64) -> State {
+    State {
+        host
+        langs: []
+        bars: []
+        shown: []
+        peaks: []
+        catalog: []
+    }
+}
+
+// ------------------------------------------------------------ session -------
+
+priv fn reset_visuals(mut s: State) {
+    s.committed = ""
+    s.partial = ""
+    s.applied_committed = ""
+    s.asr_rev = 0u64
+    s.edited = false
+    s.field.set("")
+    for i in 0..s.bars.len() {
+        s.bars[i] = 0.0f32
+        s.peaks[i] = 0.0f32
+    }
+    for i in 0..s.shown.len() {
+        s.shown[i] = 0.0f32
+    }
+    s.level = 0.0f32
+    s.speaking = false
+    s.eou = 0.0f32
+}
+
+priv fn host_key_focus(s: State) -> bool needs { tinyasr_blood.app.Backend } {
+    if s.host == 0u64 {
+        return false
+    }
+    tinyasr_blood.app.Backend.panel_has_key_focus(s.host)
+}
+
+/// Keeps global caret typing paused while the overlay itself holds keyboard
+/// focus or the transcript field is being edited. Any state change resets the
+/// native queue so stale confirmed chunks are never replayed later.
+priv fn apply_output_gate(mut s: State, host_focus: bool) needs { tinyasr_blood.app.Backend } {
+    s.overlay_focus = host_focus
+    let pause = host_focus || s.focused || s.paused
+    if pause != s.out_paused {
+        s.out_paused = pause
+        tinyasr_blood.app.Backend.out_set_paused(pause)
+    }
+}
+
+/// Re-applies the output gate after a fresh native session start, which resets
+/// the native paused flag even when the UI gate itself did not change.
+priv fn force_output_gate(mut s: State, host_focus: bool) needs { tinyasr_blood.app.Backend } {
+    s.overlay_focus = host_focus
+    let pause = host_focus || s.focused || s.paused
+    s.out_paused = pause
+    tinyasr_blood.app.Backend.out_set_paused(pause)
+}
+
+/// Shows only unconfirmed speech in the overlay. Confirmed words are sent to
+/// global caret typing and cleared from the display immediately.
+priv fn sync_transcript(mut s: State) {
+    let text = tinyasr_blood.model.caption(s.partial)
+    if text != s.field.value {
+        s.field.set(text)
+    }
+    s.applied_committed = s.committed.clone()
+}
+
+priv fn rebuild_catalog(mut s: State) needs { tinyasr_blood.app.Backend } {
+    let entries: Vec<ModelEntry> = []
+    let n = tinyasr_blood.app.Backend.models_count()
+    if n > 0i32 {
+        for i in 0..n.to_u64() {
+            let name = tinyasr_blood.app.Backend.models_name(i.to_u32())
+            if !name.is_empty() {
+                entries.push(ModelEntry {
+                    name: name.clone()
+                    size: tinyasr_blood.app.Backend.models_size(i.to_u32())
+                    installed: tinyasr_blood.app.Backend.models_installed(name)
+                })
+            }
+        }
+    }
+    s.catalog = entries
+    s.catalog_dirty = false
+}
+
+priv fn poll_models(mut s: State) needs { tinyasr_blood.app.Backend } {
+    let cat = tinyasr_blood.app.Backend.models_catalog_state()
+    let cat_error = if cat == tinyasr_blood.model.CATALOG_ERROR {
+        tinyasr_blood.app.Backend.models_catalog_error()
+    } else {
+        ""
+    }
+    let cat_changed = cat != s.catalog_state || cat_error != s.catalog_error
+    s.catalog_state = cat
+    s.catalog_error = cat_error
+    if cat == tinyasr_blood.model.CATALOG_READY && (cat_changed || s.catalog_dirty) {
+        rebuild_catalog(mut s)
+    }
+
+    let dl = tinyasr_blood.app.Backend.models_download_state()
+    let prev_dl = s.download_state
+    s.download_state = dl
+    if dl != tinyasr_blood.model.DOWNLOAD_IDLE {
+        s.download_name = tinyasr_blood.app.Backend.models_download_name()
+        s.download_done = tinyasr_blood.app.Backend.models_download_done()
+        s.download_total = tinyasr_blood.app.Backend.models_download_total()
+        if dl == tinyasr_blood.model.DOWNLOAD_ERROR || dl == tinyasr_blood.model.DOWNLOAD_CANCELED {
+            s.download_error = tinyasr_blood.app.Backend.models_download_error()
+        } else {
+            s.download_error = ""
+        }
+    } else {
+        s.download_name = ""
+        s.download_done = 0u64
+        s.download_total = 0u64
+        s.download_error = ""
+    }
+    if dl == tinyasr_blood.model.DOWNLOAD_DONE && prev_dl != tinyasr_blood.model.DOWNLOAD_DONE {
+        s.catalog_dirty = true
+        if s.catalog_state == tinyasr_blood.model.CATALOG_READY {
+            rebuild_catalog(mut s)
+        }
+    }
+}
+
+priv fn poll_shim(mut s: State) needs { tinyasr_blood.app.Backend } {
+    s.status = tinyasr_blood.app.Backend.status()
+    s.error = tinyasr_blood.app.Backend.error()
+    s.lang = tinyasr_blood.app.Backend.lang()
+    let rev = tinyasr_blood.app.Backend.snapshot()
+    if rev != s.asr_rev {
+        s.asr_rev = rev
+        if s.paused {
+            s.committed = ""
+            s.partial = ""
+            s.field.set("")
+            s.applied_committed = ""
+        } else {
+            s.committed = tinyasr_blood.app.Backend.snapshot_committed()
+            s.partial = tinyasr_blood.app.Backend.snapshot_partial()
+            sync_transcript(mut s)
+        }
+    }
+    s.level = tinyasr_blood.model.clamp01(tinyasr_blood.app.Backend.level())
+    s.speaking = tinyasr_blood.app.Backend.speaking()
+    s.eou = tinyasr_blood.model.clamp01(tinyasr_blood.app.Backend.eou())
+
+    let count = tinyasr_blood.app.Backend.lang_count()
+    let langs_rebuilt = false
+    if count > 0i32 {
+        let n = count.to_u64()
+        if s.langs.len() != n || s.langs_pending {
+            let langs: Vec<str> = []
+            for i in 0..n {
+                langs.push(tinyasr_blood.app.Backend.lang_at(i.to_u32()))
+            }
+            s.langs = langs
+            s.langs_pending = false
+            langs_rebuilt = true
+        }
+    }
+    if langs_rebuilt && s.lang != tinyasr_blood.model.AUTO_LANG && s.langs.len() > 0u64 {
+        let supported = false
+        for i in 0..s.langs.len() {
+            if s.langs[i] == s.lang { supported = true }
+        }
+        if !supported {
+            let pick = s.langs[0u64].clone()
+            for i in 0..s.langs.len() {
+                if s.langs[i] == "en" { pick = s.langs[i].clone() }
+            }
+            if !pick.is_empty() {
+                let rc = tinyasr_blood.app.Backend.start(
+                    s.model.clone(),
+                    MODEL_VAD,
+                    pick.clone(),
+                )
+                if rc == 0i32 {
+                    s.lang = pick.clone()
+                    s.status = if s.paused { "PAUSED" } else { "LOADING" }
+                    s.error = ""
+                    s.langs_pending = false
+                    reset_visuals(mut s)
+                    if s.paused {
+                        tinyasr_blood.app.Backend.set_paused(true)
+                    }
+                    let hf = host_key_focus(s)
+                    force_output_gate(mut s, hf)
+                    tinyasr_blood.app.Backend.save_lang(pick)
+                } else {
+                    if !tinyasr_blood.model.is_error_status(s.status) {
+                        s.status = "ERROR"
+                        if s.error.is_empty() {
+                            s.error = "cannot start audio session"
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let source_n = tinyasr_blood.app.Backend.bar_count().to_u64()
+    let bar_n = tinyasr_blood.model.visible_bar_count(source_n)
+    if s.bars.len() != bar_n || s.shown.len() != bar_n || s.peaks.len() != bar_n {
+        let bars: Vec<f32> = []
+        let shown: Vec<f32> = []
+        let peaks: Vec<f32> = []
+        for i in 0..bar_n {
+            bars.push(0.0f32)
+            shown.push(0.0f32)
+            peaks.push(0.0f32)
+        }
+        s.bars = bars
+        s.shown = shown
+        s.peaks = peaks
+    }
+    for i in 0..bar_n {
+        let v = if source_n > bar_n && bar_n > 0u64 {
+            let start = (i * source_n) / bar_n
+            let stop = ((i + 1u64) * source_n) / bar_n
+            let count = if stop > start { stop - start } else { 1u64 }
+            let sum = 0.0f32
+            for j in start..start + count {
+                if j < source_n {
+                    sum = sum + tinyasr_blood.model.clamp01(tinyasr_blood.app.Backend.bar(j.to_u32()))
+                }
+            }
+            sum / count.to_f32()
+        } else {
+            tinyasr_blood.model.clamp01(tinyasr_blood.app.Backend.bar(i.to_u32()))
+        }
+        s.bars[i] = v
+        let target = tinyasr_blood.model.display_energy(s.speaking, v, s.level, s.tick, i)
+        let energy = tinyasr_blood.model.smooth_bar(s.shown[i], target)
+        s.shown[i] = energy
+        s.peaks[i] = tinyasr_blood.model.next_peak(s.peaks[i], energy)
+    }
+    s.out_available = tinyasr_blood.app.Backend.out_available()
+    s.out_error = tinyasr_blood.app.Backend.out_error()
+    poll_models(mut s)
+}
+
+/// Header label for the global caret typing chip.
+pub fn output_chip_label(s: State) -> str {
+    if s.out_enabled && !s.out_available {
+        "OUT!"
+    } else if s.out_enabled {
+        "OUT"
+    } else {
+        "OFF"
+    }
+}
+
+/// Non-empty placeholder alert when global typing is enabled but unavailable.
+pub fn output_alert(s: State) -> str {
+    if s.out_enabled && !s.out_available && !s.out_error.is_empty() {
+        s.out_error.clone()
+    } else {
+        ""
+    }
+}
+
+/// Placeholder text shown inside an empty, unfocused transcript field.
+pub fn transcript_placeholder(s: State) -> str {
+    let status_error = tinyasr_blood.model.is_error_status(s.status) && !s.error.is_empty()
+    if status_error {
+        "! ${s.error}"
+    } else {
+        let alert = output_alert(s)
+        if !alert.is_empty() {
+            "! ${alert}"
+        } else {
+            tinyasr_blood.model.placeholder(s.status, s.error)
+        }
+    }
+}
+
+pub fn transcript_placeholder_is_error(s: State) -> bool {
+    (tinyasr_blood.model.is_error_status(s.status) && !s.error.is_empty()) ||
+        !output_alert(s).is_empty()
+}
+
+/// Minimal caption text: only unconfirmed partial speech, or an error alert.
+/// Confirmed speech has already been typed at the caret and is not kept here.
+pub fn caption_text(s: State) -> str {
+    if tinyasr_blood.model.is_error_status(s.status) && !s.error.is_empty() {
+        return "! ${tinyasr_blood.model.tail_bytes(s.error, tinyasr_blood.model.MAX_CAPTION)}"
+    }
+    let partial = tinyasr_blood.model.caption(s.partial)
+    if !partial.is_empty() {
+        return partial
+    }
+    let alert = output_alert(s)
+    if !alert.is_empty() {
+        return "! ${tinyasr_blood.model.tail_bytes(alert, tinyasr_blood.model.MAX_CAPTION)}"
+    }
+    ""
+}
+
+pub fn caption_is_error(s: State) -> bool {
+    if tinyasr_blood.model.is_error_status(s.status) && !s.error.is_empty() {
+        return true
+    }
+    if !tinyasr_blood.model.caption(s.partial).is_empty() {
+        return false
+    }
+    !output_alert(s).is_empty()
+}
+
+priv fn lang_code_for(s: State, index: u32) -> str {
+    let ix = index.to_u64()
+    if ix < s.langs.len() {
+        s.langs[ix].clone()
+    } else {
+        tinyasr_blood.model.chip_code(index)
+    }
+}
+
+priv fn switch_lang(mut s: State, code: str) -> bool needs { tinyasr_blood.app.Backend } {
+    if code.is_empty() || code == s.lang {
+        return false
+    }
+    let rc = tinyasr_blood.app.Backend.set_lang(code)
+    if rc != 0i32 {
+        return false
+    }
+    s.lang = code.clone()
+    s.status = "LOADING"
+    s.error = ""
+    s.focused = false
+    s.focus_grace = 0u64
+    s.field.blur()
+    reset_visuals(mut s)
+    poll_shim(mut s)
+    let hf = host_key_focus(s)
+    apply_output_gate(mut s, hf)
+    tinyasr_blood.app.Backend.save_lang(code)
+    true
+}
+
+priv fn sync_window_size(s: State) needs { tinyasr_blood.app.Backend } {
+    let _ = tinyasr_blood.app.Backend.resize_window(
+        s.host,
+        tinyasr_blood.model.WINDOW_W,
+        tinyasr_blood.model.window_height(s.menu_open),
+    )
+}
+
+priv fn ensure_catalog(mut s: State) needs { tinyasr_blood.app.Backend } {
+    if tinyasr_blood.app.Backend.models_catalog_state() == tinyasr_blood.model.CATALOG_IDLE {
+        let _ = tinyasr_blood.app.Backend.models_catalog_refresh()
+    }
+    s.catalog_dirty = true
+    poll_models(mut s)
+}
+
+priv fn set_menu_open(mut s: State, open: bool) needs { tinyasr_blood.app.Backend } {
+    let changed = open != s.menu_open
+    s.menu_open = open
+    if open && changed {
+        ensure_catalog(mut s)
+    }
+    if changed {
+        sync_window_size(s)
+    }
+}
+
+priv fn start_download(mut s: State, name: str) needs { tinyasr_blood.app.Backend } {
+    if name.is_empty() {
+        return
+    }
+    let rc = tinyasr_blood.app.Backend.models_download_start(name)
+    poll_models(mut s)
+    if rc != 0i32 && s.download_state != tinyasr_blood.model.DOWNLOAD_ERROR {
+        if s.download_state != tinyasr_blood.model.DOWNLOAD_RUNNING {
+            s.download_state = tinyasr_blood.model.DOWNLOAD_ERROR
+            s.download_name = name.clone()
+            if s.download_error.is_empty() {
+                s.download_error = "cannot start download"
+            }
+        }
+    }
+}
+
+priv fn select_model(mut s: State, name: str) -> bool needs { tinyasr_blood.app.Backend } {
+    let clean = tinyasr_blood.model.normalize_model(name)
+    if clean.is_empty() || clean == s.model {
+        return false
+    }
+    s.langs_pending = true
+    let rc = tinyasr_blood.app.Backend.start(clean.clone(), MODEL_VAD, s.lang.clone())
+    if rc != 0i32 {
+        poll_shim(mut s)
+        if !tinyasr_blood.model.is_error_status(s.status) {
+            s.status = "ERROR"
+            if s.error.is_empty() {
+                s.error = "cannot start audio session"
+            }
+        }
+        return false
+    }
+    s.model = clean.clone()
+    s.focused = false
+    s.focus_grace = 0u64
+    s.field.blur()
+    reset_visuals(mut s)
+    s.error = ""
+    if s.paused {
+        tinyasr_blood.app.Backend.set_paused(true)
+    }
+    poll_shim(mut s)
+    let hf = host_key_focus(s)
+    force_output_gate(mut s, hf)
+    tinyasr_blood.app.Backend.save_model(clean)
+    true
+}
+
+pub fn update(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { tinyasr_blood.app.Backend } {
+    match msg {
+        .Start => {
+            s.version = tinyasr_blood.app.Backend.version()
+            let saved = tinyasr_blood.model.normalize_lang(tinyasr_blood.app.Backend.load_lang())
+            let start_lang = if saved.is_empty() { s.lang.clone() } else { saved.clone() }
+            let saved_theme = tinyasr_blood.app.Backend.load_theme()
+            if !saved_theme.is_empty() {
+                s.theme = tinyasr_blood.theme.parse(saved_theme)
+            }
+            let saved_model = tinyasr_blood.model.normalize_model(tinyasr_blood.app.Backend.load_model())
+            let start_model = if saved_model.is_empty() {
+                tinyasr_blood.model.DEFAULT_MODEL.clone()
+            } else {
+                saved_model.clone()
+            }
+            s.model = start_model.clone()
+            s.lang = start_lang.clone()
+            s.langs_pending = true
+            let rc = tinyasr_blood.app.Backend.start(start_model.clone(), MODEL_VAD, start_lang)
+            let _ = tinyasr_blood.app.Backend.out_set_enabled(s.out_enabled)
+            poll_shim(mut s)
+            if rc != 0i32 && !tinyasr_blood.model.is_error_status(s.status) {
+                s.status = "ERROR"
+                if s.error.is_empty() {
+                    s.error = "cannot start audio session"
+                }
+            }
+            let hf = host_key_focus(s)
+            apply_output_gate(mut s, hf)
+            cmds.after(std.time.millis(33i64), .Timer)
+        }
+        .Timer => {
+            s.tick = s.tick + 1u64
+            poll_shim(mut s)
+            let hf = host_key_focus(s)
+            // If the compositor took keyboard focus away (clicked another window),
+            // drop the field's internal focus so live transcript sync resumes.
+            if s.focused && s.host != 0u64 {
+                if hf {
+                    s.focus_grace = 0u64
+                } else if s.focus_grace > 0u64 {
+                    s.focus_grace = s.focus_grace - 1u64
+                } else {
+                    s.focused = false
+                    s.field.blur()
+                    sync_transcript(mut s)
+                    cmds.focus(ui.Id.none())
+                }
+            }
+            apply_output_gate(mut s, hf)
+            if !s.quit_requested {
+                cmds.after(std.time.millis(33i64), .Timer)
+            }
+        }
+        .Noop => {}
+        .CycleTheme => {
+            s.theme = tinyasr_blood.theme.next(s.theme)
+            tinyasr_blood.app.Backend.save_theme(tinyasr_blood.theme.serialize(s.theme))
+        }
+        .ToggleModels => {
+            set_menu_open(mut s, !s.menu_open)
+        }
+        .CloseModels => {
+            set_menu_open(mut s, false)
+        }
+        .RefreshModels => {
+            let _ = tinyasr_blood.app.Backend.models_catalog_refresh()
+            s.catalog_dirty = true
+            poll_models(mut s)
+        }
+        .SelectModel { name } => {
+            if select_model(mut s, name) {
+                set_menu_open(mut s, false)
+                cmds.focus(ui.Id.none())
+            }
+        }
+        .DownloadModel { name } => {
+            start_download(mut s, name)
+        }
+        .CancelDownload => {
+            tinyasr_blood.app.Backend.models_download_cancel()
+            poll_models(mut s)
+        }
+        .RetryDownload => {
+            let retry = s.download_name.clone()
+            start_download(mut s, retry)
+        }
+        .SelectLang { index } => {
+            let code = lang_code_for(s, index)
+            if switch_lang(mut s, code) {
+                cmds.focus(ui.Id.none())
+            }
+        }
+        .CycleLang => {
+            let code = tinyasr_blood.model.next_lang(s.lang, s.langs)
+            if switch_lang(mut s, code) {
+                cmds.focus(ui.Id.none())
+            }
+        }
+        .Clear => {
+            tinyasr_blood.app.Backend.clear()
+            s.focused = false
+            s.focus_grace = 0u64
+            s.field.blur()
+            reset_visuals(mut s)
+            s.error = ""
+            poll_shim(mut s)
+            let hf = host_key_focus(s)
+            apply_output_gate(mut s, hf)
+            cmds.focus(ui.Id.none())
+        }
+        .Retry => {
+            let _ = tinyasr_blood.app.Backend.retry()
+            poll_shim(mut s)
+            let hf = host_key_focus(s)
+            apply_output_gate(mut s, hf)
+        }
+        .TogglePause => {
+            s.paused = !s.paused
+            tinyasr_blood.app.Backend.set_paused(s.paused)
+            s.focused = false
+            s.focus_grace = 0u64
+            s.field.blur()
+            if s.paused {
+                reset_visuals(mut s)
+            }
+            poll_shim(mut s)
+            let hf = host_key_focus(s)
+            apply_output_gate(mut s, hf)
+            cmds.focus(ui.Id.none())
+        }
+        .ToggleOutput => {
+            s.out_enabled = !s.out_enabled
+            let _ = tinyasr_blood.app.Backend.out_set_enabled(s.out_enabled)
+            poll_shim(mut s)
+            let hf = host_key_focus(s)
+            apply_output_gate(mut s, hf)
+        }
+        .Quit => {
+            if !s.quit_requested {
+                s.quit_requested = true
+                tinyasr_blood.app.Backend.stop()
+            }
+            cmds.quit()
+        }
+        .FieldChanged { change } => {
+            let action = s.field.apply_change(change)
+            if action is .Changed {
+                s.edited = true
+            }
+        }
+        .FocusChanged { focused } => {
+            if focused != s.focused {
+                s.focused = focused
+                s.focus_grace = if focused { 4u64 } else { 0u64 }
+                if !focused {
+                    s.field.blur()
+                    sync_transcript(mut s)
+                }
+            }
+            let hf = host_key_focus(s)
+            apply_output_gate(mut s, hf)
+        }
+        .BlurField => {
+            s.focused = false
+            s.focus_grace = 0u64
+            s.field.blur()
+            sync_transcript(mut s)
+            let hf = host_key_focus(s)
+            apply_output_gate(mut s, hf)
+            cmds.focus(ui.Id.none())
+        }
+    }
+    cmds
+}
+
+// -------------------------------------------------------------- draw --------
+
+const TAU: f32 = 6.2831855f32;
+
+priv fn glow_fan(
+    mut c: ui.canvas.Ctx,
+    cx: f32,
+    cy: f32,
+    rx: f32,
+    ry: f32,
+    inner: ui.Color,
+    segs: u64,
+) {
+    let outer = inner.with_alpha(0.0f32)
+    let center = ui.canvas.Pt.new(cx, cy)
+    for i in 0..segs {
+        let a0 = TAU * i.to_f32() / segs.to_f32()
+        let a1 = TAU * (i + 1u64).to_f32() / segs.to_f32()
+        let p0 = ui.canvas.Pt.new(cx + rx * std.f32.cos(a0), cy + ry * std.f32.sin(a0))
+        let p1 = ui.canvas.Pt.new(cx + rx * std.f32.cos(a1), cy + ry * std.f32.sin(a1))
+        c.tri(center, p0, p1, inner, outer, outer, 0u32)
+    }
+}
+
+priv fn paint_aura(
+    mut c: ui.canvas.Ctx,
+    w: f32,
+    h: f32,
+    cx: f32,
+    p: tinyasr_blood.theme.Palette,
+    glow: f32,
+    breath: f32,
+    error_state: bool,
+) {
+    let cy = h * 0.5f32
+    let base = if error_state { p.hot } else { p.accent }
+    let wide_ink = ui.Color.mix_srgb(base, p.hot, 0.35f32).with_alpha(tinyasr_blood.model.clamp01(glow * 0.55f32))
+    glow_fan(mut c, cx, cy, w * 0.37f32, h * 0.58f32, wide_ink, 28u64)
+    let core_ink = ui.Color.mix_srgb(base, p.hot, 0.65f32).with_alpha(tinyasr_blood.model.clamp01(glow * 0.85f32))
+    glow_fan(mut c, cx, cy, 37.0f32, 19.0f32, core_ink, 24u64)
+
+    let floor_y = h - 12.5f32
+    let half = 32.0f32
+    let floor_alpha = tinyasr_blood.model.clamp01(0.14f32 + 0.34f32 * breath + glow * 0.42f32)
+    let ink = ui.Color.mix_srgb(base, p.hot, 0.5f32).with_alpha(floor_alpha)
+    let clear = ink.with_alpha(0.0f32)
+    let top = floor_y - 0.6f32
+    let bot = floor_y + 0.6f32
+    let lt = ui.canvas.Pt.new(cx - half, top)
+    let lb = ui.canvas.Pt.new(cx - half, bot)
+    let ct = ui.canvas.Pt.new(cx, top)
+    let cb = ui.canvas.Pt.new(cx, bot)
+    let rt = ui.canvas.Pt.new(cx + half, top)
+    let rb = ui.canvas.Pt.new(cx + half, bot)
+    c.tri(lt, lb, cb, clear, clear, ink, 0u32)
+    c.tri(lt, cb, ct, clear, ink, ink, 0u32)
+    c.tri(ct, cb, rb, ink, ink, clear, 0u32)
+    c.tri(ct, rb, rt, ink, clear, clear, 0u32)
+}
+
+priv fn lang_chip(
+    mut v: ui.View<Msg>,
+    label: str,
+    p: tinyasr_blood.theme.Palette,
+    dot_core: ui.Color,
+    dot_halo: f32,
+    opacity: f32,
+    move msg: Msg,
+) {
+    let wrap_st = v.style(ui.Style { opacity: opacity, blocks_input: false })
+    v.stack("lang", ui.Box { style: wrap_st, w: .Fixed { pt: tinyasr_blood.model.LANG_W }, h: .Fixed { pt: tinyasr_blood.model.PAUSE_W } }, |mut v| {
+        let hit_id = v.scope_id().child("hit")
+        let hit_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0f32, 0u8)
+            bg: .Some(ui.Color.mix_srgb(p.bg_bottom, p.accent, 0.15f32).with_alpha(0.55f32))
+            hover_bg: .Some(p.accent.with_alpha(0.17f32))
+            pressed_bg: .Some(p.accent.with_alpha(0.28f32))
+            border_w: 0.7f32
+            border: .Some(p.accent.with_alpha(0.26f32))
+            hover_border: .Some(p.accent.with_alpha(0.58f32))
+            pressed_border: .Some(p.hot.with_alpha(0.82f32))
+            corners: .Capsule
+            glass: .Pill
+            glass_rim: .Some(ui.GlassRim {
+                width: 0.7f32
+                glow_spread: 2.5f32
+                glow: 0.05f32
+                prism: 0.12f32
+                sheen: 0.34f32
+                corner: 0.42f32
+                wash: 0.03f32
+            })
+            pad: ui.Insets.zero()
+            focus_for: hit_id
+        })
+        v.button_box("hit", label, .Fill, .Fill, hit_st, move msg)
+        v.on_input_masked(ui.InputMask.of(.Down), |move ev| match ev.kind {
+            .Down { button: .Left, clicks: 2, .. } => .Send(.ToggleModels),
+            _ => .Pass,
+        })
+        v.on_right_click(.CycleTheme)
+        v.describe_click_label("Switch language")
+        let label_st = v.style(ui.Style {
+            font: ui.Font.aligned(9.0f32, ui.FACE_MONO, .Center)
+            color: .Some(p.text.with_alpha(0.86f32))
+            blocks_input: false
+        })
+        let halo_st = v.style(ui.Style {
+            bg: .Some(dot_core.with_alpha(dot_halo))
+            corners: .Circle
+            blocks_input: false
+        })
+        let core_st = v.style(ui.Style {
+            bg: .Some(dot_core)
+            corners: .Circle
+            blocks_input: false
+        })
+        let layer_st = v.style(ui.Style { blocks_input: false })
+        v.row("layer", ui.Box { style: layer_st, w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 3.0f32 }, |mut v| {
+            v.decorative()
+            v.col("dot", ui.Box {
+                style: halo_st
+                w: .Fixed { pt: 8.0f32 }
+                h: .Fixed { pt: 8.0f32 }
+                align: .Center
+                justify: .Center
+            }, |mut v| {
+                v.decorative()
+                v.rect("core", ui.Box {
+                    style: core_st
+                    w: .Fixed { pt: 4.0f32 }
+                    h: .Fixed { pt: 4.0f32 }
+                })
+            })
+            v.text_box("label", label, .Hug, .Hug, label_st)
+        })
+    })
+}
+
+priv fn paint_pause_icon(mut c: ui.canvas.Ctx, paused: bool, ink: ui.Color) {
+    if paused {
+        c.tri_solid(
+            ui.canvas.Pt.new(8.6f32, 6.8f32),
+            ui.canvas.Pt.new(8.6f32, 15.2f32),
+            ui.canvas.Pt.new(15.4f32, 11.0f32),
+            ink,
+            0u32,
+        )
+        return
+    }
+    let st = ui.canvas.StrokeStyle {
+        width: 2.2f32
+        ink: ink
+        caps: ui.CAP_ROUND
+    }
+    c.line(ui.canvas.Pt.new(9.0f32, 7.2f32), ui.canvas.Pt.new(9.0f32, 14.8f32), st)
+    c.line(ui.canvas.Pt.new(13.0f32, 7.2f32), ui.canvas.Pt.new(13.0f32, 14.8f32), st)
+}
+
+priv fn pause_button(mut v: ui.View<Msg>, s: State, p: tinyasr_blood.theme.Palette, opacity: f32) {
+    let paused = s.paused
+    let wrap_st = v.style(ui.Style { opacity: opacity, blocks_input: false })
+    v.stack("pause", ui.Box { style: wrap_st, w: .Fixed { pt: tinyasr_blood.model.PAUSE_W }, h: .Fixed { pt: tinyasr_blood.model.PAUSE_W } }, |mut v| {
+        let hit_id = v.scope_id().child("hit")
+        let idle_bg = if paused {
+            p.accent.with_alpha(0.20f32)
+        } else {
+            ui.Color.mix_srgb(p.bg_bottom, p.accent, 0.12f32).with_alpha(0.45f32)
+        }
+        let idle_border = if paused {
+            p.hot.with_alpha(0.62f32)
+        } else {
+            p.accent.with_alpha(0.22f32)
+        }
+        let hit_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0f32, 0u8)
+            bg: .Some(idle_bg)
+            hover_bg: .Some(p.accent.with_alpha(0.18f32))
+            pressed_bg: .Some(p.accent.with_alpha(0.28f32))
+            border_w: 0.7f32
+            border: .Some(idle_border)
+            hover_border: .Some(p.accent.with_alpha(0.58f32))
+            pressed_border: .Some(p.hot.with_alpha(0.82f32))
+            corners: .Circle
+            glass: .Pill
+            glass_rim: .Some(ui.GlassRim {
+                width: 0.7f32
+                glow_spread: 2.5f32
+                glow: if paused { 0.08f32 } else { 0.04f32 }
+                prism: 0.08f32
+                sheen: 0.30f32
+                corner: 0.42f32
+                wash: 0.025f32
+            })
+            pad: ui.Insets.zero()
+            focus_for: hit_id
+        })
+        let name = if paused { "Resume listening" } else { "Pause listening" }
+        v.button_box("hit", name, .Fill, .Fill, hit_st, .TogglePause)
+        v.describe_click_label(name)
+        let icon_ink = if paused {
+            p.text.with_alpha(0.98f32)
+        } else {
+            ui.Color.mix_srgb(p.muted, p.text, 0.35f32).with_alpha(0.88f32)
+        }
+        let icon_st = v.style(ui.Style { blocks_input: false })
+        v.canvas_styled("icon", ui.Size { w: tinyasr_blood.model.PAUSE_W, h: tinyasr_blood.model.PAUSE_W }, icon_st, |mut c, _| {
+            paint_pause_icon(mut c, paused, icon_ink)
+        })
+        v.decorative()
+    })
+}
+
+priv fn close_button(mut v: ui.View<Msg>, p: tinyasr_blood.theme.Palette, opacity: f32) {
+    let wrap_st = v.style(ui.Style { opacity: opacity, blocks_input: false })
+    v.stack("close", ui.Box { style: wrap_st, w: .Fixed { pt: tinyasr_blood.model.CLOSE_W }, h: .Fixed { pt: tinyasr_blood.model.PAUSE_W } }, |mut v| {
+        let hit_id = v.scope_id().child("hit")
+        let hit_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0f32, 0u8)
+            bg: .Some(ui.Color.mix_srgb(p.bg_bottom, p.accent, 0.12f32).with_alpha(0.45f32))
+            hover_bg: .Some(p.accent.with_alpha(0.16f32))
+            pressed_bg: .Some(p.accent.with_alpha(0.27f32))
+            border_w: 0.7f32
+            border: .Some(p.accent.with_alpha(0.22f32))
+            hover_border: .Some(p.accent.with_alpha(0.55f32))
+            pressed_border: .Some(p.hot.with_alpha(0.78f32))
+            corners: .Circle
+            glass: .Pill
+            glass_rim: .Some(ui.GlassRim {
+                width: 0.7f32
+                glow_spread: 2.5f32
+                glow: 0.04f32
+                prism: 0.08f32
+                sheen: 0.30f32
+                corner: 0.42f32
+                wash: 0.025f32
+            })
+            pad: ui.Insets.zero()
+            focus_for: hit_id
+        })
+        v.button_box("hit", "×", .Fill, .Fill, hit_st, .Quit)
+        v.describe_click_label("Close overlay")
+        let label_st = v.style(ui.Style {
+            font: ui.Font.aligned(12.5f32, ui.FACE_SEMIBOLD, .Center)
+            color: .Some(p.muted.with_alpha(0.80f32))
+            blocks_input: false
+        })
+        let layer_st = v.style(ui.Style { blocks_input: false })
+        v.col("layer", ui.Box { style: layer_st, w: .Fill, h: .Fill, align: .Center, justify: .Center }, |mut v| {
+            v.decorative()
+            v.text_box("label", "×", .Fill, .Hug, label_st)
+        })
+    })
+}
+
+priv fn draw_caption(mut v: ui.View<Msg>, s: State, p: tinyasr_blood.theme.Palette) {
+    let text = caption_text(s)
+    let color = if caption_is_error(s) { p.hot } else { p.text }
+    let text_st = v.style(ui.Style {
+        font: ui.Font.aligned(10.0f32, ui.FACE_MEDIUM, .Center)
+        color: .Some(color.with_alpha(0.95f32))
+        blocks_input: false
+    })
+    let cap_st = v.style(ui.Style {
+        pad: ui.Insets.xy(0.0f32, 1.0f32)
+        blocks_input: false
+    })
+    let strip_st = v.style(ui.Style { blocks_input: false })
+    v.row("caption", ui.Box {
+        style: strip_st
+        w: .Fill
+        h: .Fixed { pt: tinyasr_blood.model.CAPTION_H }
+        align: .Center
+        justify: .Center
+    }, |mut v| {
+        v.col("caption_inner", ui.Box {
+            style: cap_st
+            w: .Fixed { pt: tinyasr_blood.model.CAPTION_W }
+            h: .Fixed { pt: 15.0f32 }
+            align: .Center
+            justify: .Center
+        }, |mut v| {
+            v.decorative()
+            if !text.is_empty() {
+                v.text_box("caption_text", text, .Fill, .Hug, text_st)
+            }
+        })
+    })
+}
+
+priv fn draw_bars(mut v: ui.View<Msg>, s: State, p: tinyasr_blood.theme.Palette) {
+    let n = if s.bars.len() > 0u64 {
+        tinyasr_blood.model.visible_bar_count(s.bars.len())
+    } else {
+        tinyasr_blood.model.MAX_BARS
+    }
+    let stage_h = tinyasr_blood.model.BAR_MAX_H
+    let paused = s.paused
+    let track_alpha = if paused { 0.055f32 } else if s.speaking { 0.17f32 } else { 0.09f32 }
+    let white = ui.Color.srgb(255u8, 255u8, 255u8, 1.0f32)
+    v.row("bars", ui.Box {
+        w: .Fixed { pt: tinyasr_blood.model.bars_span() }
+        h: .Fixed { pt: stage_h }
+        align: .Center
+        justify: .Center
+        gap: tinyasr_blood.model.BAR_GAP
+    }, |mut v| {
+        for i in 0..n {
+            let energy = if paused {
+                0.0f32
+            } else if i < s.shown.len() {
+                tinyasr_blood.model.clamp01(s.shown[i])
+            } else {
+                0.0f32
+            }
+            let wave = tinyasr_blood.model.idle_wave(s.tick, i * 3u64)
+            let idle = if s.speaking || paused { 0.0f32 } else { wave }
+            let h = tinyasr_blood.model.bar_height(energy, idle)
+            let peak = if paused {
+                0.0f32
+            } else if i < s.peaks.len() {
+                tinyasr_blood.model.clamp01(s.peaks[i])
+            } else {
+                0.0f32
+            }
+            let peak_h = tinyasr_blood.model.bar_height(peak, 0.0f32)
+            let show_peak = !paused && s.speaking && peak > energy + 0.03f32 && peak_h > h + 1.5f32
+
+            let alpha = if paused {
+                0.44f32
+            } else {
+                tinyasr_blood.model.clamp01(0.62f32 + energy * 0.38f32)
+            }
+            let warm = ui.Color.mix_srgb(p.accent, p.hot, tinyasr_blood.model.clamp01(0.30f32 + energy * 0.70f32))
+            let top = if paused {
+                p.muted.with_alpha(0.58f32)
+            } else {
+                ui.Color.mix_srgb(warm, white, 0.12f32 + energy * 0.26f32).with_alpha(alpha)
+            }
+            let bottom = if paused {
+                p.muted.with_alpha(0.32f32)
+            } else {
+                ui.Color.mix_srgb(p.accent, warm, 0.35f32).with_alpha(alpha * 0.82f32)
+            }
+            let fill_st = v.style(ui.Style {
+                bg: .Some(bottom)
+                gradient: .Some(ui.Gradient { from: top, to: bottom, vertical: true })
+                corners: .Capsule
+            })
+
+            let track_top = p.track.with_alpha(track_alpha * 0.50f32)
+            let track_bottom = p.track.with_alpha(track_alpha)
+            let track_st = v.style(ui.Style {
+                bg: .Some(track_top)
+                gradient: .Some(ui.Gradient { from: track_top, to: track_bottom, vertical: true })
+                corners: .Capsule
+            })
+
+            let halo_outer_alpha = if paused {
+                0.0f32
+            } else {
+                tinyasr_blood.model.clamp01(0.028f32 + energy * 0.07f32)
+            }
+            let halo_inner_alpha = if paused {
+                0.0f32
+            } else {
+                tinyasr_blood.model.clamp01(0.055f32 + energy * 0.14f32)
+            }
+            let halo_outer_st = v.style(ui.Style {
+                bg: .Some(p.hot.with_alpha(halo_outer_alpha))
+                corners: .Capsule
+            })
+            let halo_inner_st = v.style(ui.Style {
+                bg: .Some(ui.Color.mix_srgb(p.accent, p.hot, 0.55f32).with_alpha(halo_inner_alpha))
+                corners: .Capsule
+            })
+            let halo_outer_h = if h + 8.0f32 > stage_h + 4.0f32 { stage_h + 4.0f32 } else { h + 8.0f32 }
+            let halo_inner_h = if h + 4.0f32 > stage_h + 3.0f32 { stage_h + 3.0f32 } else { h + 4.0f32 }
+
+            let peak_st = v.style(ui.Style {
+                bg: .Some(ui.Color.mix_srgb(p.hot, white, 0.20f32).with_alpha(0.95f32))
+                corners: .Capsule
+            })
+
+            v.stack("bar_${i}", ui.Box {
+                w: .Fixed { pt: tinyasr_blood.model.BAR_W }
+                h: .Fixed { pt: stage_h }
+            }, |mut v| {
+                v.stack("glow_${i}", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                    v.col("outer_wrap", ui.Box {
+                        w: .Fill
+                        h: .Fill
+                        align: .Center
+                        justify: .End
+                    }, |mut v| {
+                        v.rect("halo_outer_${i}", ui.Box {
+                            style: halo_outer_st
+                            w: .Fixed { pt: 12.0f32 }
+                            h: .Fixed { pt: halo_outer_h }
+                        })
+                    })
+                    v.col("inner_wrap", ui.Box {
+                        w: .Fill
+                        h: .Fill
+                        align: .Center
+                        justify: .End
+                    }, |mut v| {
+                        v.rect("halo_inner_${i}", ui.Box {
+                            style: halo_inner_st
+                            w: .Fixed { pt: 8.0f32 }
+                            h: .Fixed { pt: halo_inner_h }
+                        })
+                    })
+                })
+                v.col("track_wrap_${i}", ui.Box {
+                    w: .Fill
+                    h: .Fill
+                    align: .Center
+                    justify: .End
+                }, |mut v| {
+                    v.rect("track_${i}", ui.Box {
+                        style: track_st
+                        w: .Fixed { pt: 5.0f32 }
+                        h: .Fixed { pt: stage_h }
+                    })
+                })
+                v.col("meter_${i}", ui.Box {
+                    w: .Fill
+                    h: .Fill
+                    align: .Center
+                    justify: .End
+                    gap: 1.5f32
+                }, |mut v| {
+                    if show_peak {
+                        v.rect("peak_${i}", ui.Box {
+                            style: peak_st
+                            w: .Fixed { pt: tinyasr_blood.model.BAR_W }
+                            h: .Fixed { pt: 1.8f32 }
+                        })
+                    }
+                    v.rect("fill_${i}", ui.Box {
+                        style: fill_st
+                        w: .Fixed { pt: 5.0f32 }
+                        h: .Fixed { pt: h }
+                    })
+                })
+            })
+        }
+    })
+}
+
+priv fn draw_langs(mut v: ui.View<Msg>, s: State, p: tinyasr_blood.theme.Palette, breath: f32, reveal: f32) {
+    let label = tinyasr_blood.model.lang_label(s.lang)
+    let level = tinyasr_blood.model.clamp01(s.level)
+    let error_state = caption_is_error(s)
+    let dot_core = if error_state {
+        p.hot
+    } else if s.paused {
+        ui.Color.mix_srgb(p.muted, p.accent, 0.22f32).with_alpha(0.72f32)
+    } else if s.speaking {
+        ui.Color.mix_srgb(p.accent, p.hot, tinyasr_blood.model.clamp01(0.55f32 + 0.45f32 * level))
+    } else {
+        p.accent
+    }
+    let dot_halo = if s.paused {
+        tinyasr_blood.model.clamp01(0.05f32 + 0.025f32 * breath)
+    } else if s.speaking {
+        tinyasr_blood.model.clamp01(0.20f32 + 0.34f32 * level)
+    } else {
+        tinyasr_blood.model.clamp01(0.10f32 + 0.06f32 * breath)
+    }
+    v.row("langs", ui.Box { w: .Hug, h: .Fill, align: .Center, justify: .End, gap: tinyasr_blood.model.LANG_GAP }, |mut v| {
+        lang_chip(
+            mut v,
+            label,
+            p,
+            dot_core,
+            dot_halo,
+            tinyasr_blood.model.lang_opacity(reveal),
+            .CycleLang,
+        )
+        close_button(mut v, p, tinyasr_blood.model.close_opacity(reveal))
+    })
+}
+
+/// Status line shown in the model menu header area.
+pub fn menu_status_text(s: State) -> str {
+    if s.download_state == tinyasr_blood.model.DOWNLOAD_RUNNING {
+        let pct = tinyasr_blood.model.progress_percent(s.download_done, s.download_total)
+        if s.download_name.is_empty() {
+            return "Downloading ${pct}%"
+        }
+        return "${s.download_name} ${pct}%"
+    }
+    if s.download_state == tinyasr_blood.model.DOWNLOAD_ERROR {
+        if s.download_error.is_empty() { return "! download failed" }
+        return "! ${s.download_error}"
+    }
+    if s.download_state == tinyasr_blood.model.DOWNLOAD_CANCELED {
+        return "Download canceled"
+    }
+    if s.download_state == tinyasr_blood.model.DOWNLOAD_DONE {
+        if s.download_name.is_empty() { return "Download complete" }
+        return "Installed ${s.download_name}"
+    }
+    if s.catalog_state == tinyasr_blood.model.CATALOG_LOADING {
+        return "Loading catalog..."
+    }
+    if s.catalog_state == tinyasr_blood.model.CATALOG_ERROR {
+        if s.catalog_error.is_empty() { return "! catalog unavailable" }
+        return "! ${s.catalog_error}"
+    }
+    if s.catalog_state == tinyasr_blood.model.CATALOG_READY {
+        return "${s.catalog.len()} models available"
+    }
+    "Models"
+}
+
+priv fn status_trim(text: str) -> str {
+    if text.len() <= 34u64 {
+        return text.clone()
+    }
+    let tail = tinyasr_blood.model.tail_bytes(text, 31u64)
+    if text.starts_with("! ") { "! ${tail}" } else { tail }
+}
+
+priv fn menu_button(
+    mut v: ui.View<Msg>,
+    key: str,
+    label: str,
+    w: f32,
+    h: f32,
+    p: tinyasr_blood.theme.Palette,
+    move msg: Msg,
+) {
+    let hit_id = v.scope_id().child(key)
+    let st = v.style(ui.Style {
+        font: ui.Font.aligned(7.0f32, ui.FACE_MONO, .Center)
+        bg: .Some(ui.Color.mix_srgb(p.bg_bottom, p.accent, 0.14f32).with_alpha(0.55f32))
+        hover_bg: .Some(p.accent.with_alpha(0.18f32))
+        pressed_bg: .Some(p.accent.with_alpha(0.30f32))
+        border_w: 0.6f32
+        border: .Some(p.accent.with_alpha(0.24f32))
+        hover_border: .Some(p.accent.with_alpha(0.55f32))
+        pressed_border: .Some(p.hot.with_alpha(0.80f32))
+        corners: .Rounded
+        radius: 4.0f32
+        pad: ui.Insets.zero()
+        focus_for: hit_id
+    })
+    v.button_box(key, label, .Fixed { pt: w }, .Fixed { pt: h }, st, move msg)
+}
+
+priv fn model_row(mut v: ui.View<Msg>, s: State, p: tinyasr_blood.theme.Palette, index: u64) {
+    let name = s.catalog[index].name.clone()
+    let size = s.catalog[index].size
+    let installed = s.catalog[index].installed
+    let active = name == s.model
+    let downloading = s.download_state == tinyasr_blood.model.DOWNLOAD_RUNNING
+        && s.download_name == name
+    let state_label = if active {
+        "ACTIVE"
+    } else if downloading {
+        "${tinyasr_blood.model.progress_percent(s.download_done, s.download_total)}%"
+    } else if installed {
+        "READY"
+    } else {
+        tinyasr_blood.model.format_size(size)
+    }
+    let move_msg: Msg = if active {
+        .Noop
+    } else if installed {
+        .SelectModel { name: name.clone() }
+    } else {
+        .DownloadModel { name: name.clone() }
+    }
+    v.stack("row_${index}", ui.Box {
+        w: .Fixed { pt: 200.0f32 }
+        h: .Fixed { pt: tinyasr_blood.model.MODEL_ROW_H }
+    }, |mut v| {
+        let hit_id = v.scope_id().child("hit")
+        let row_bg = if active {
+            p.accent.with_alpha(0.18f32)
+        } else if downloading {
+            p.secondary.with_alpha(0.10f32)
+        } else {
+            ui.Color.mix_srgb(p.bg_bottom, p.accent, 0.08f32).with_alpha(0.40f32)
+        }
+        let row_st = v.style(ui.Style {
+            font: ui.Font.sized(0.0f32, 0u8)
+            bg: .Some(row_bg)
+            hover_bg: .Some(p.accent.with_alpha(0.16f32))
+            pressed_bg: .Some(p.accent.with_alpha(0.26f32))
+            border_w: 0.5f32
+            border: .Some(if active { p.accent.with_alpha(0.48f32) } else { p.accent.with_alpha(0.14f32) })
+            hover_border: .Some(p.accent.with_alpha(0.50f32))
+            pressed_border: .Some(p.hot.with_alpha(0.76f32))
+            corners: .Rounded
+            radius: 4.0f32
+            pad: ui.Insets.zero()
+            focus_for: hit_id
+        })
+        v.button_box("hit", name, .Fill, .Fill, row_st, move_msg)
+        v.describe_click_label(if installed { "Select model" } else { "Download model" })
+        let name_st = v.style(ui.Style {
+            font: ui.Font.aligned(8.0f32, ui.FACE_MONO, .Left)
+            color: .Some(if active { p.text } else { p.text.with_alpha(0.86f32) })
+            blocks_input: false
+        })
+        let state_col = if active {
+            p.accent
+        } else if downloading {
+            p.secondary
+        } else if installed {
+            p.text.with_alpha(0.72f32)
+        } else {
+            p.muted.with_alpha(0.86f32)
+        }
+        let state_st = v.style(ui.Style {
+            font: ui.Font.aligned(7.5f32, ui.FACE_MONO, .Right)
+            color: .Some(state_col)
+            blocks_input: false
+        })
+        let line_st = v.style(ui.Style {
+            pad: ui.Insets.xy(6.0f32, 0.0f32)
+            blocks_input: false
+        })
+        v.row("line", ui.Box {
+            style: line_st
+            w: .Fill
+            h: .Fill
+            align: .Center
+            justify: .SpaceBetween
+            gap: 4.0f32
+        }, |mut v| {
+            v.decorative()
+            v.text_box("name", name, .Hug, .Hug, name_st)
+            v.text_box("state", state_label, .Hug, .Hug, state_st)
+        })
+        v.decorative()
+    })
+}
+
+priv fn draw_model_menu(mut v: ui.View<Msg>, s: State, p: tinyasr_blood.theme.Palette) {
+    let white = ui.Color.srgb(255u8, 255u8, 255u8, 1.0f32)
+    let top_bg = ui.Color.mix_srgb(
+        ui.Color.mix_srgb(p.bg_top, white, 0.08f32),
+        p.accent,
+        0.05f32,
+    ).with_alpha(0.92f32)
+    let bottom_bg = ui.Color.mix_srgb(p.bg_bottom, p.accent, 0.06f32).with_alpha(0.96f32)
+    let border_col = p.accent.with_alpha(0.34f32)
+    v.col("menu", ui.Box {
+        w: .Fill
+        h: .Fixed { pt: tinyasr_blood.model.MODEL_MENU_H }
+        align: .Center
+        justify: .Center
+    }, |mut v| {
+        let panel_st = v.style(ui.Style {
+            bg: .Some(top_bg)
+            gradient: .Some(ui.Gradient { from: top_bg, to: bottom_bg, vertical: true })
+            border_w: 0.8f32
+            border: .Some(border_col)
+            corners: .Rounded
+            radius: 12.0f32
+            clip_children: true
+            shadow_blur: 14.0f32
+            shadow_dy: 4.0f32
+            shadow_alpha: 0.45f32
+            glass: .Surface
+            glass_rim: .Some(ui.GlassRim {
+                width: 0.8f32
+                glow_spread: 8.0f32
+                glow: 0.06f32
+                prism: 0.10f32
+                sheen: 0.42f32
+                corner: 0.48f32
+                wash: 0.035f32
+            })
+        })
+        v.stack("panel", ui.Box {
+            style: panel_st
+            w: .Fixed { pt: tinyasr_blood.model.MODEL_PANEL_W }
+            h: .Fixed { pt: tinyasr_blood.model.MODEL_PANEL_H }
+        }, |mut v| {
+            v.on_click(.Noop)
+            let content_st = v.style(ui.Style {
+                pad: ui.Insets.xy(8.0f32, 6.0f32)
+                blocks_input: false
+            })
+            v.col("content", ui.Box {
+                style: content_st
+                w: .Fill
+                h: .Fill
+                gap: 3.0f32
+            }, |mut v| {
+                v.row("header", ui.Box {
+                    w: .Fill
+                    h: .Fixed { pt: 18.0f32 }
+                    align: .Center
+                    justify: .SpaceBetween
+                }, |mut v| {
+                    let title_st = v.style(ui.Style {
+                        font: ui.Font.aligned(8.5f32, ui.FACE_MONO, .Left)
+                        color: .Some(p.text.with_alpha(0.92f32))
+                        blocks_input: false
+                    })
+                    v.text_box("title", "MODELS", .Hug, .Hug, title_st)
+                    v.row("actions", ui.Box {
+                        w: .Hug
+                        h: .Fixed { pt: 18.0f32 }
+                        align: .Center
+                        justify: .End
+                        gap: 4.0f32
+                    }, |mut v| {
+                        menu_button(
+                            mut v,
+                            "theme",
+                            tinyasr_blood.theme.label(s.theme),
+                            70.0f32,
+                            16.0f32,
+                            p,
+                            .CycleTheme,
+                        )
+                        menu_button(mut v, "close", "×", 18.0f32, 16.0f32, p, .CloseModels)
+                    })
+                })
+                let status_error = s.download_state == tinyasr_blood.model.DOWNLOAD_ERROR
+                    || s.download_state == tinyasr_blood.model.DOWNLOAD_CANCELED
+                    || (s.download_state == tinyasr_blood.model.DOWNLOAD_IDLE
+                        && s.catalog_state == tinyasr_blood.model.CATALOG_ERROR)
+                    || menu_status_text(s).starts_with("!")
+                v.row("status", ui.Box {
+                    w: .Fill
+                    h: .Fixed { pt: 16.0f32 }
+                    align: .Center
+                    justify: .SpaceBetween
+                    gap: 4.0f32
+                }, |mut v| {
+                    let status_st = v.style(ui.Style {
+                        font: ui.Font.aligned(7.5f32, ui.FACE_MONO, .Left)
+                        color: .Some(if status_error { p.hot } else { p.text.with_alpha(0.76f32) })
+                        blocks_input: false
+                    })
+                    let status_text = status_trim(menu_status_text(s))
+                    v.text_box("status_text", status_text, .Hug, .Hug, status_st)
+                    if s.download_state == tinyasr_blood.model.DOWNLOAD_RUNNING {
+                        menu_button(mut v, "cancel", "CANCEL", 42.0f32, 15.0f32, p, .CancelDownload)
+                    } else if s.download_state == tinyasr_blood.model.DOWNLOAD_ERROR
+                        || s.download_state == tinyasr_blood.model.DOWNLOAD_CANCELED {
+                        menu_button(mut v, "retry", "RETRY", 38.0f32, 15.0f32, p, .RetryDownload)
+                    } else if s.catalog_state == tinyasr_blood.model.CATALOG_ERROR
+                        && s.download_state == tinyasr_blood.model.DOWNLOAD_IDLE {
+                        menu_button(mut v, "refresh", "RETRY", 38.0f32, 15.0f32, p, .RefreshModels)
+                    }
+                })
+                if s.catalog.len() > 0u64 {
+                    v.scroll("list", ui.Box {
+                        w: .Fill
+                        h: .Fixed { pt: tinyasr_blood.model.MODEL_LIST_H }
+                        gap: 2.0f32
+                    }, |mut v| {
+                        for i in 0..s.catalog.len() {
+                            model_row(mut v, s, p, i)
+                        }
+                    })
+                } else {
+                    v.col("empty", ui.Box {
+                        w: .Fill
+                        h: .Fixed { pt: tinyasr_blood.model.MODEL_LIST_H }
+                        align: .Center
+                        justify: .Center
+                    }, |mut v| {
+                        let empty_text = if s.catalog_state == tinyasr_blood.model.CATALOG_LOADING {
+                            "Fetching model list..."
+                        } else if s.catalog_state == tinyasr_blood.model.CATALOG_ERROR {
+                            "Catalog unavailable"
+                        } else {
+                            "No models listed"
+                        }
+                        let empty_st = v.style(ui.Style {
+                            font: ui.Font.aligned(8.0f32, ui.FACE_MONO, .Center)
+                            color: .Some(p.muted.with_alpha(0.86f32))
+                            blocks_input: false
+                        })
+                        v.decorative()
+                        v.text_box("empty_text", empty_text, .Hug, .Hug, empty_st)
+                    })
+                }
+            })
+        })
+    })
+}
+
+pub fn draw_fn(s: State, mut v: ui.View<Msg>) {
+    let p = tinyasr_blood.theme.palette(s.theme)
+    let white = ui.Color.srgb(255u8, 255u8, 255u8, 1.0f32)
+    let level = tinyasr_blood.model.clamp01(s.level)
+    let t = (s.tick % 100000u64).to_f32() * 0.033f32
+    let breath = 0.5f32 + 0.5f32 * std.f32.sin(t * 1.45f32)
+    let paused = s.paused
+    let energy = if s.speaking && !paused { 0.35f32 + 0.65f32 * level } else { 0.0f32 }
+    let glow = if paused {
+        0.028f32 + 0.012f32 * breath
+    } else {
+        0.10f32 + 0.035f32 * breath + energy * 0.30f32
+    }
+    let error_state = caption_is_error(s)
+
+    let root_st = v.style(ui.Style { bg: .Some(ui.Color.clear()) })
+    let top_bg = ui.Color.mix_srgb(
+        ui.Color.mix_srgb(p.bg_top, white, 0.09f32),
+        p.accent,
+        0.05f32,
+    ).with_alpha(0.86f32)
+    let bottom_bg = ui.Color.mix_srgb(p.bg_bottom, p.accent, 0.07f32).with_alpha(0.93f32)
+    let border_base = if error_state {
+        p.hot
+    } else {
+        ui.Color.mix_srgb(p.accent, p.hot, energy * 0.55f32)
+    }
+    let border_col = if paused && !error_state {
+        p.accent.with_alpha(0.20f32 + 0.03f32 * breath)
+    } else {
+        border_base.with_alpha(tinyasr_blood.model.clamp01(0.30f32 + energy * 0.26f32 + 0.03f32 * breath))
+    }
+    let rim_glow = if paused {
+        0.025f32 + 0.012f32 * breath
+    } else {
+        0.07f32 + energy * 0.10f32 + 0.015f32 * breath
+    }
+    let aura_breath = if paused { 0.18f32 + 0.10f32 * breath } else { breath }
+
+    v.col("root", ui.Box { style: root_st, w: .Fill, h: .Fill, align: .Center }, |mut v| {
+        let panel_id = v.scope_id().child("panel")
+        let hovered = v.hover_within(panel_id)
+        let target = if hovered { 1.0f32 } else { 0.0f32 }
+        let raw_reveal = v.spring("reveal", target, motion.MORPH)
+        let reveal = tinyasr_blood.model.clamp01(raw_reveal)
+        let panel_w = tinyasr_blood.model.panel_width(reveal)
+        let panel_h = tinyasr_blood.model.panel_height(reveal)
+        let stage_gap = tinyasr_blood.model.stage_gap(panel_h)
+        let voice_cx = tinyasr_blood.model.reveal_voice_center_x(reveal)
+        let voice_gap = tinyasr_blood.model.reveal_gap(reveal)
+        let content_pad = tinyasr_blood.model.reveal_pad_x(reveal)
+        let pause_slot_w = tinyasr_blood.model.reveal_pause_slot_w(reveal)
+        let right_slot_w = tinyasr_blood.model.reveal_right_slot_w(reveal)
+
+        if s.menu_open {
+            draw_model_menu(mut v, s, p)
+        }
+        v.spacer("stage_top", .Fill, .Fixed { pt: stage_gap })
+
+        let panel_st = v.style(ui.Style {
+            bg: .Some(top_bg)
+            gradient: .Some(ui.Gradient { from: top_bg, to: bottom_bg, vertical: true })
+            border_w: 0.9f32
+            border: .Some(border_col)
+            corners: .Capsule
+            clip_children: true
+            shadow_blur: 18.0f32
+            shadow_dy: 5.0f32
+            shadow_alpha: 0.55f32
+            glass: .Surface
+            glass_rim: .Some(ui.GlassRim {
+                width: 0.9f32
+                glow_spread: 10.0f32
+                glow: rim_glow
+                prism: 0.14f32
+                sheen: 0.60f32
+                corner: 0.55f32
+                wash: 0.045f32
+            })
+        })
+        v.stack("panel", ui.Box {
+            style: panel_st
+            w: .Fixed { pt: panel_w }
+            h: .Fixed { pt: panel_h }
+        }, |mut v| {
+            v.on_click(.Noop)
+            let aura_st = v.style(ui.Style { blocks_input: false })
+            v.canvas_styled("aura", ui.Size { w: panel_w, h: panel_h }, aura_st, |mut c, _| {
+                paint_aura(mut c, panel_w, panel_h, voice_cx, p, glow, aura_breath, error_state)
+            })
+            v.decorative()
+            let content_st = v.style(ui.Style {
+                pad: ui.Insets.xy(content_pad, 0.0f32)
+                blocks_input: false
+            })
+            v.stack("content", ui.Box { style: content_st, w: .Fill, h: .Fill }, |mut v| {
+                v.row("main", ui.Box { w: .Fill, h: .Fill, align: .Center }, |mut v| {
+                    v.row("pause_slot", ui.Box {
+                        w: .Fixed { pt: pause_slot_w }
+                        h: .Fill
+                        align: .Center
+                        justify: .End
+                    }, |mut v| {
+                        pause_button(mut v, s, p, tinyasr_blood.model.pause_opacity(reveal))
+                    })
+                    v.spacer("main_gap_left", .Fixed { pt: voice_gap }, .Fill)
+                    draw_bars(mut v, s, p)
+                    v.spacer("main_gap_right", .Fill, .Fill)
+                    v.row("right_slot", ui.Box {
+                        w: .Fixed { pt: right_slot_w }
+                        h: .Fill
+                        align: .Center
+                        justify: .Start
+                    }, |mut v| {
+                        draw_langs(mut v, s, p, breath, reveal)
+                    })
+                })
+            })
+        })
+
+        v.spacer("stage_bottom", .Fill, .Fixed { pt: stage_gap })
+        draw_caption(mut v, s, p)
+    })
+}
+
+// ------------------------------------------------------------- loop ---------
+
+pub fn run() -> u8 needs { std.sys.Host, ui.WindowHost, ui.WaylandHost, tinyasr_blood.sys.TasrSys } {
+    provide { tinyasr_blood.app.Backend.Live } {
+        run_window()
+    }
+}
+
+priv fn run_window() -> u8 needs { std.sys.Host, ui.WindowHost, ui.WaylandHost, tinyasr_blood.app.Backend } {
+    let w0 = tinyasr_blood.model.WINDOW_W
+    let h0 = tinyasr_blood.model.WINDOW_H
+    let sh = ui.Window.open_layer(
+        w0,
+        h0,
+        "tinyasr",
+        .Dark,
+        ui.SurfaceMode.FloatingPanel {
+            focus: ui.PanelFocus.NonActivating
+            ignores_mouse: false
+        },
+        ui.WaylandOptions {
+            layer: .Some(.Overlay)
+            bottom: .Some(44)
+            exclusive_zone: -1
+            keyboard: .OnDemand
+        },
+    )
+    if !sh.is_open() {
+        return 2u8
+    }
+    defer sh.close()
+    let host = ui.Window.host_handle(sh)
+    let w = ui.Scene.open<Msg>(512u64, w0, h0)
+    w.prefer(.Full)
+    let app = initial_state(host)
+    ui.dispatch_with(mut w, mut app, .Start, draw_fn, update)
+    defer {
+        if !app.quit_requested {
+            tinyasr_blood.app.Backend.stop()
+        }
+    }
+    sh.run_with(mut w, mut app, 16u64, draw_fn, update)
+    0u8
+}

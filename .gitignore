@@ -1,0 +1,11 @@
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/tinyasr_blood
+/vendor/tinyasr/target/
+/models/

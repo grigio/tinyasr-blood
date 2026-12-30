@@ -1,0 +1,1934 @@
+namespace tinyasr_blood.app_tests
+
+priv struct FakeStats {
+    start_calls: u64
+    stop_calls: u64
+    set_lang_calls: u64
+    clear_calls: u64
+    retry_calls: u64
+    enabled_calls: u64
+    paused_calls: u64
+    capture_paused_calls: u64
+    focus_calls: u64
+    load_lang_calls: u64
+    save_lang_calls: u64
+    enabled: bool
+    paused: bool
+    capture_paused: bool
+    last_lang: str
+    saved_lang: str
+    last_asr_path: str
+    resize_calls: u64
+    last_resize_w: f32
+    last_resize_h: f32
+    load_theme_calls: u64
+    save_theme_calls: u64
+    saved_theme: str
+    load_model_calls: u64
+    save_model_calls: u64
+    saved_model: str
+    catalog_refresh_calls: u64
+    download_start_calls: u64
+    download_cancel_calls: u64
+    last_download_started: str
+}
+
+priv struct FakeState {
+    status: str = "LISTENING"
+    error: str = ""
+    lang: str = "en"
+    langs: Vec<str>
+    rev: u64 = 0u64
+    committed: str = ""
+    partial: str = ""
+    level: f32 = 0.0f32
+    speaking: bool = false
+    eou: f32 = 0.0f32
+    bars: Vec<f32>
+    out_available: bool = true
+    out_error: str = ""
+    host_focus: bool = false
+    start_rc: i32 = 0i32
+    set_lang_rc: i32 = 0i32
+    retry_rc: i32 = 0i32
+    version_value: u32 = 7u32
+    start_calls: u64 = 0u64
+    stop_calls: u64 = 0u64
+    set_lang_calls: u64 = 0u64
+    clear_calls: u64 = 0u64
+    retry_calls: u64 = 0u64
+    enabled: bool = true
+    enabled_calls: u64 = 0u64
+    paused: bool = false
+    paused_calls: u64 = 0u64
+    capture_paused: bool = false
+    capture_paused_calls: u64 = 0u64
+    focus_calls: u64 = 0u64
+    last_lang: str = ""
+    saved_lang: str = ""
+    load_lang_calls: u64 = 0u64
+    save_lang_calls: u64 = 0u64
+    last_asr_path: str = ""
+    resize_calls: u64 = 0u64
+    last_resize_w: f32 = 0.0f32
+    last_resize_h: f32 = 0.0f32
+    saved_theme: str = ""
+    load_theme_calls: u64 = 0u64
+    save_theme_calls: u64 = 0u64
+    saved_model: str = ""
+    load_model_calls: u64 = 0u64
+    save_model_calls: u64 = 0u64
+    catalog_state: i32 = 0i32
+    catalog_error: str = ""
+    catalog_refresh_calls: u64 = 0u64
+    catalog_names: Vec<str>
+    catalog_sizes: Vec<u64>
+    installed_names: Vec<str>
+    download_state: i32 = 0i32
+    download_name: str = ""
+    download_done: u64 = 0u64
+    download_total: u64 = 0u64
+    download_error: str = ""
+    download_start_rc: i32 = 0i32
+    download_start_calls: u64 = 0u64
+    download_cancel_calls: u64 = 0u64
+    last_download_started: str = ""
+}
+
+priv service FakeControl {
+    fn reset()
+    fn set_status(status: str, error: str)
+    fn set_transcript(committed: str, partial: str)
+    fn set_bars(count: u32, value: f32)
+    fn set_out(available: bool, error: str)
+    fn set_host_focus(focused: bool)
+    fn set_rcs(start_rc: i32, set_lang_rc: i32, retry_rc: i32)
+    fn set_saved_lang(lang: str)
+    fn set_saved_theme(theme: str)
+    fn set_saved_model(model: str)
+    fn set_catalog_entries(names: Vec<str>, sizes: Vec<u64>)
+    fn set_catalog_state(state: i32, error: str)
+    fn set_installed(names: Vec<str>)
+    fn set_download(state: i32, name: str, done: u64, total: u64, error: str)
+    fn set_download_start_rc(rc: i32)
+    fn set_langs(names: Vec<str>)
+    fn stats() -> FakeStats
+}
+
+priv layer FakeBackend: tinyasr_blood.app.Backend, FakeControl {
+    let state: std.sync.Shared<std.sync.Mutex<FakeState>> =
+        std.sync.Shared.new_mutex<FakeState>(FakeState {
+            langs: [],
+            bars: [],
+            catalog_names: [],
+            catalog_sizes: [],
+            installed_names: [],
+        })
+
+    fn reset() {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.status = "LISTENING"
+            data.error = ""
+            data.lang = "en"
+            data.langs.clear()
+            data.langs.push("en")
+            data.langs.push("es")
+            data.langs.push("it")
+            data.langs.push("pt")
+            data.rev = 0u64
+            data.committed = ""
+            data.partial = ""
+            data.level = 0.0f32
+            data.speaking = false
+            data.eou = 0.0f32
+            data.bars.clear()
+            data.bars.push(0.0f32)
+            data.bars.push(0.0f32)
+            data.bars.push(0.0f32)
+            data.bars.push(0.0f32)
+            data.out_available = true
+            data.out_error = ""
+            data.host_focus = false
+            data.start_rc = 0i32
+            data.set_lang_rc = 0i32
+            data.retry_rc = 0i32
+            data.version_value = 7u32
+            data.start_calls = 0u64
+            data.stop_calls = 0u64
+            data.set_lang_calls = 0u64
+            data.clear_calls = 0u64
+            data.retry_calls = 0u64
+            data.enabled = true
+            data.enabled_calls = 0u64
+            data.paused = false
+            data.paused_calls = 0u64
+            data.capture_paused = false
+            data.capture_paused_calls = 0u64
+            data.focus_calls = 0u64
+            data.last_lang = ""
+            data.saved_lang = ""
+            data.load_lang_calls = 0u64
+            data.save_lang_calls = 0u64
+            data.last_asr_path = ""
+            data.resize_calls = 0u64
+            data.last_resize_w = 0.0f32
+            data.last_resize_h = 0.0f32
+            data.saved_theme = ""
+            data.load_theme_calls = 0u64
+            data.save_theme_calls = 0u64
+            data.saved_model = ""
+            data.load_model_calls = 0u64
+            data.save_model_calls = 0u64
+            data.catalog_state = 0i32
+            data.catalog_error = ""
+            data.catalog_refresh_calls = 0u64
+            data.catalog_names.clear()
+            data.catalog_sizes.clear()
+            data.installed_names.clear()
+            data.download_state = 0i32
+            data.download_name = ""
+            data.download_done = 0u64
+            data.download_total = 0u64
+            data.download_error = ""
+            data.download_start_rc = 0i32
+            data.download_start_calls = 0u64
+            data.download_cancel_calls = 0u64
+            data.last_download_started = ""
+        }
+    }
+
+    fn set_status(status: str, error: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.status = status.clone()
+            data.error = error.clone()
+        }
+    }
+
+    fn set_transcript(committed: str, partial: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.committed = committed.clone()
+            data.partial = partial.clone()
+            data.rev = data.rev + 1u64
+        }
+    }
+
+    fn set_bars(count: u32, value: f32) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.bars.clear()
+            for _ in 0..count.to_u64() {
+                data.bars.push(value)
+            }
+        }
+    }
+
+    fn set_out(available: bool, error: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.out_available = available
+            data.out_error = error.clone()
+        }
+    }
+
+    fn set_host_focus(focused: bool) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.host_focus = focused
+        }
+    }
+
+    fn set_rcs(start_rc: i32, set_lang_rc: i32, retry_rc: i32) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.start_rc = start_rc
+            data.set_lang_rc = set_lang_rc
+            data.retry_rc = retry_rc
+        }
+    }
+
+    fn set_saved_lang(lang: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.saved_lang = lang.clone()
+        }
+    }
+
+    fn set_saved_theme(theme: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.saved_theme = theme.clone()
+        }
+    }
+
+    fn set_saved_model(model: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.saved_model = model.clone()
+        }
+    }
+
+    fn set_catalog_entries(names: Vec<str>, sizes: Vec<u64>) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.catalog_names.clear()
+            data.catalog_sizes.clear()
+            for i in 0..names.len() {
+                data.catalog_names.push(names[i].clone())
+                data.catalog_sizes.push(if i < sizes.len() { sizes[i] } else { 0u64 })
+            }
+        }
+    }
+
+    fn set_catalog_state(cat_state: i32, error: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.catalog_state = cat_state
+            data.catalog_error = error.clone()
+        }
+    }
+
+    fn set_installed(names: Vec<str>) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.installed_names.clear()
+            for name in names {
+                data.installed_names.push(name.clone())
+            }
+        }
+    }
+
+    fn set_download(dl_state: i32, name: str, done: u64, total: u64, error: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.download_state = dl_state
+            data.download_name = name.clone()
+            data.download_done = done
+            data.download_total = total
+            data.download_error = error.clone()
+        }
+    }
+
+    fn set_download_start_rc(rc: i32) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.download_start_rc = rc
+        }
+    }
+
+    fn set_langs(names: Vec<str>) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.langs.clear()
+            for name in names {
+                data.langs.push(name.clone())
+            }
+        }
+    }
+
+    fn stats() -> FakeStats {
+        std.sync.Shared.with_mutex<FakeState, FakeStats>(state) { mut data =>
+            FakeStats {
+                start_calls: data.start_calls
+                stop_calls: data.stop_calls
+                set_lang_calls: data.set_lang_calls
+                clear_calls: data.clear_calls
+                retry_calls: data.retry_calls
+                enabled_calls: data.enabled_calls
+                paused_calls: data.paused_calls
+                capture_paused_calls: data.capture_paused_calls
+                focus_calls: data.focus_calls
+                load_lang_calls: data.load_lang_calls
+                save_lang_calls: data.save_lang_calls
+                enabled: data.enabled
+                paused: data.paused
+                capture_paused: data.capture_paused
+                last_lang: data.last_lang.clone()
+                saved_lang: data.saved_lang.clone()
+                last_asr_path: data.last_asr_path.clone()
+                resize_calls: data.resize_calls
+                last_resize_w: data.last_resize_w
+                last_resize_h: data.last_resize_h
+                load_theme_calls: data.load_theme_calls
+                save_theme_calls: data.save_theme_calls
+                saved_theme: data.saved_theme.clone()
+                load_model_calls: data.load_model_calls
+                save_model_calls: data.save_model_calls
+                saved_model: data.saved_model.clone()
+                catalog_refresh_calls: data.catalog_refresh_calls
+                download_start_calls: data.download_start_calls
+                download_cancel_calls: data.download_cancel_calls
+                last_download_started: data.last_download_started.clone()
+            }
+        }
+    }
+
+    fn start(asr_path: str, vad_path: str, lang: str) -> i32 {
+        let _ = vad_path
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.start_calls = data.start_calls + 1u64
+            data.last_asr_path = asr_path.clone()
+            data.last_lang = lang.clone()
+            data.lang = lang.clone()
+            data.committed = ""
+            data.partial = ""
+            data.rev = data.rev + 1u64
+            data.capture_paused = false
+            data.paused = false
+            if data.start_rc == 0i32 {
+                data.status = "LISTENING"
+                data.error = ""
+            } else {
+                data.status = "ERROR"
+                data.error = "start failed"
+            }
+            data.start_rc
+        }
+    }
+
+    fn stop() {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.stop_calls = data.stop_calls + 1u64
+            data.status = "STOPPED"
+        }
+    }
+
+    fn set_lang(lang: str) -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.set_lang_calls = data.set_lang_calls + 1u64
+            data.last_lang = lang.clone()
+            if data.set_lang_rc == 0i32 {
+                data.lang = lang.clone()
+                data.status = if data.capture_paused { "PAUSED" } else { "LOADING" }
+                data.error = ""
+                data.committed = ""
+                data.partial = ""
+                data.rev = data.rev + 1u64
+            }
+            data.set_lang_rc
+        }
+    }
+
+    fn clear() {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.clear_calls = data.clear_calls + 1u64
+            data.committed = ""
+            data.partial = ""
+            data.rev = data.rev + 1u64
+            if data.status != "ERROR" && data.status != "MIC ERROR" {
+                data.status = "LISTENING"
+                data.error = ""
+            }
+        }
+    }
+
+    fn retry() -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.retry_calls = data.retry_calls + 1u64
+            if data.retry_rc == 0i32 {
+                data.status = if data.capture_paused { "PAUSED" } else { "LISTENING" }
+                data.error = ""
+            }
+            data.retry_rc
+        }
+    }
+
+    fn set_paused(paused: bool) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.capture_paused_calls = data.capture_paused_calls + 1u64
+            data.capture_paused = paused
+            if paused {
+                data.committed = ""
+                data.partial = ""
+                data.rev = data.rev + 1u64
+                if data.status != "ERROR" && data.status != "MIC ERROR" && data.status != "STOPPED" {
+                    data.status = "PAUSED"
+                }
+            } else if data.status == "PAUSED" {
+                data.status = "LISTENING"
+            }
+        }
+    }
+
+    fn version() -> u32 {
+        std.sync.Shared.with_mutex<FakeState, u32>(state) { mut data => data.version_value }
+    }
+
+    fn status() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.status.clone() }
+    }
+
+    fn error() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.error.clone() }
+    }
+
+    fn lang() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.lang.clone() }
+    }
+
+    fn snapshot() -> u64 {
+        std.sync.Shared.with_mutex<FakeState, u64>(state) { mut data => data.rev }
+    }
+
+    fn snapshot_committed() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.committed.clone() }
+    }
+
+    fn snapshot_partial() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.partial.clone() }
+    }
+
+    fn level() -> f32 {
+        std.sync.Shared.with_mutex<FakeState, f32>(state) { mut data => data.level }
+    }
+
+    fn speaking() -> bool {
+        std.sync.Shared.with_mutex<FakeState, bool>(state) { mut data => data.speaking }
+    }
+
+    fn eou() -> f32 {
+        std.sync.Shared.with_mutex<FakeState, f32>(state) { mut data => data.eou }
+    }
+
+    fn lang_count() -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.langs.len().to_i32()
+        }
+    }
+
+    fn lang_at(index: u32) -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data =>
+            let i = index.to_u64()
+            if i < data.langs.len() {
+                data.langs[i].clone()
+            } else {
+                ""
+            }
+        }
+    }
+
+    fn bar_count() -> u32 {
+        std.sync.Shared.with_mutex<FakeState, u32>(state) { mut data =>
+            data.bars.len().to_u32()
+        }
+    }
+
+    fn bar(index: u32) -> f32 {
+        std.sync.Shared.with_mutex<FakeState, f32>(state) { mut data =>
+            let i = index.to_u64()
+            if i < data.bars.len() {
+                data.bars[i]
+            } else {
+                0.0f32
+            }
+        }
+    }
+
+    fn out_set_enabled(on: bool) -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.enabled = on
+            data.enabled_calls = data.enabled_calls + 1u64
+            0i32
+        }
+    }
+
+    fn out_set_paused(paused: bool) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.paused = paused
+            data.paused_calls = data.paused_calls + 1u64
+        }
+    }
+
+    fn out_available() -> bool {
+        std.sync.Shared.with_mutex<FakeState, bool>(state) { mut data => data.out_available }
+    }
+
+    fn out_error() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.out_error.clone() }
+    }
+
+    fn panel_has_key_focus(host: u64) -> bool {
+        if host == 0u64 {
+            return false
+        }
+        std.sync.Shared.with_mutex<FakeState, bool>(state) { mut data =>
+            data.focus_calls = data.focus_calls + 1u64
+            data.host_focus
+        }
+    }
+
+    fn load_lang() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data =>
+            data.load_lang_calls = data.load_lang_calls + 1u64
+            data.saved_lang.clone()
+        }
+    }
+
+    fn save_lang(lang: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.save_lang_calls = data.save_lang_calls + 1u64
+            data.saved_lang = lang.clone()
+        }
+    }
+
+    fn load_theme() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data =>
+            data.load_theme_calls = data.load_theme_calls + 1u64
+            data.saved_theme.clone()
+        }
+    }
+
+    fn save_theme(theme: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.save_theme_calls = data.save_theme_calls + 1u64
+            data.saved_theme = theme.clone()
+        }
+    }
+
+    fn load_model() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data =>
+            data.load_model_calls = data.load_model_calls + 1u64
+            data.saved_model.clone()
+        }
+    }
+
+    fn save_model(model: str) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.save_model_calls = data.save_model_calls + 1u64
+            data.saved_model = model.clone()
+        }
+    }
+
+    fn resize_window(host: u64, w: f32, h: f32) -> u64 {
+        let _ = host
+        std.sync.Shared.with_mutex<FakeState, u64>(state) { mut data =>
+            data.resize_calls = data.resize_calls + 1u64
+            data.last_resize_w = w
+            data.last_resize_h = h
+            1u64
+        }
+    }
+
+    fn models_catalog_state() -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data => data.catalog_state }
+    }
+
+    fn models_catalog_refresh() -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.catalog_refresh_calls = data.catalog_refresh_calls + 1u64
+            if data.catalog_state != 1i32 {
+                data.catalog_state = 2i32
+                data.catalog_error = ""
+            }
+            0i32
+        }
+    }
+
+    fn models_catalog_error() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.catalog_error.clone() }
+    }
+
+    fn models_count() -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.catalog_names.len().to_i32()
+        }
+    }
+
+    fn models_name(index: u32) -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data =>
+            let i = index.to_u64()
+            if i < data.catalog_names.len() {
+                data.catalog_names[i].clone()
+            } else {
+                ""
+            }
+        }
+    }
+
+    fn models_size(index: u32) -> u64 {
+        std.sync.Shared.with_mutex<FakeState, u64>(state) { mut data =>
+            let i = index.to_u64()
+            if i < data.catalog_sizes.len() {
+                data.catalog_sizes[i]
+            } else {
+                0u64
+            }
+        }
+    }
+
+    fn models_installed(name: str) -> bool {
+        std.sync.Shared.with_mutex<FakeState, bool>(state) { mut data =>
+            let found = false
+            for installed in data.installed_names {
+                if installed == name { found = true }
+            }
+            if data.download_state == 2i32 && data.download_name == name {
+                found = true
+            }
+            found
+        }
+    }
+
+    fn models_download_start(name: str) -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data =>
+            data.download_start_calls = data.download_start_calls + 1u64
+            data.last_download_started = name.clone()
+            if data.download_start_rc != 0i32 {
+                return data.download_start_rc
+            }
+            data.download_state = 1i32
+            data.download_name = name.clone()
+            data.download_done = 0u64
+            data.download_total = 0u64
+            data.download_error = ""
+            for i in 0..data.catalog_names.len() {
+                if data.catalog_names[i] == name && i < data.catalog_sizes.len() {
+                    data.download_total = data.catalog_sizes[i]
+                }
+            }
+            0i32
+        }
+    }
+
+    fn models_download_cancel() {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.download_cancel_calls = data.download_cancel_calls + 1u64
+            if data.download_state == 1i32 {
+                data.download_state = 4i32
+                data.download_error = "download canceled"
+            }
+        }
+    }
+
+    fn models_download_state() -> i32 {
+        std.sync.Shared.with_mutex<FakeState, i32>(state) { mut data => data.download_state }
+    }
+
+    fn models_download_name() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.download_name.clone() }
+    }
+
+    fn models_download_done() -> u64 {
+        std.sync.Shared.with_mutex<FakeState, u64>(state) { mut data => data.download_done }
+    }
+
+    fn models_download_total() -> u64 {
+        std.sync.Shared.with_mutex<FakeState, u64>(state) { mut data => data.download_total }
+    }
+
+    fn models_download_error() -> str {
+        std.sync.Shared.with_mutex<FakeState, str>(state) { mut data => data.download_error.clone() }
+    }
+
+    fn models_dir() -> str {
+        "/home/alice/.config/tinyasr-blood/models"
+    }
+}
+
+priv fn fresh_scene() -> ui.Scene<tinyasr_blood.app.Msg> {
+    let w = ui.Scene.open<tinyasr_blood.app.Msg>(
+        256u64,
+        tinyasr_blood.model.WINDOW_W,
+        tinyasr_blood.model.WINDOW_H,
+    )
+    w.prefer(.Instant)
+    w
+}
+
+priv fn step(mut w: ui.Scene<tinyasr_blood.app.Msg>, s: tinyasr_blood.app.State) {
+    let sh = ui.FakeShell {}
+    let text = ui.OutlineText {}
+    let _ = w.step_with(s, mut sh, text, tinyasr_blood.app.draw_fn)
+}
+
+priv fn hover_panel(
+    mut w: ui.Scene<tinyasr_blood.app.Msg>,
+    mut s: tinyasr_blood.app.State,
+) needs { tinyasr_blood.app.Backend } {
+    send_input(mut w, mut s, .Move { x: 112.0f32, y: 24.0f32 })
+    step(mut w, s)
+}
+
+priv fn animated_scene() -> ui.Scene<tinyasr_blood.app.Msg> {
+    let w = ui.Scene.open<tinyasr_blood.app.Msg>(
+        256u64,
+        tinyasr_blood.model.WINDOW_W,
+        tinyasr_blood.model.WINDOW_H,
+    )
+    w.prefer(.Full)
+    w
+}
+
+priv fn panel_id() -> ui.Id {
+    ui.key("root").child("panel")
+}
+
+priv fn pause_hit_id() -> ui.Id {
+    ui.key("root")
+        .child("panel")
+        .child("content")
+        .child("main")
+        .child("pause_slot")
+        .child("pause")
+        .child("hit")
+}
+
+priv fn lang_hit_id() -> ui.Id {
+    ui.key("root")
+        .child("panel")
+        .child("content")
+        .child("main")
+        .child("right_slot")
+        .child("langs")
+        .child("lang")
+        .child("hit")
+}
+
+priv fn close_hit_id() -> ui.Id {
+    ui.key("root")
+        .child("panel")
+        .child("content")
+        .child("main")
+        .child("right_slot")
+        .child("langs")
+        .child("close")
+        .child("hit")
+}
+
+priv fn shown_rect(w: ui.Scene<tinyasr_blood.app.Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(ix) = w.slab.shown.find(id) else {
+        assert false
+        return ui.Rect { x: 0.0f32, y: 0.0f32, w: 0.0f32, h: 0.0f32 }
+    }
+    w.slab.shown.presented[ix]
+}
+
+priv fn shown_alpha(w: ui.Scene<tinyasr_blood.app.Msg>, id: ui.Id) -> f32 {
+    let .Some(ix) = w.slab.shown.find(id) else {
+        assert false
+        return -1.0f32
+    }
+    w.slab.shown.alpha[ix]
+}
+
+priv fn has_hit(w: ui.Scene<tinyasr_blood.app.Msg>, id: ui.Id) -> bool {
+    let found = false
+    for h in w.slab.out.hits {
+        if h.id == id { found = true }
+    }
+    found
+}
+
+priv fn approx(a: f32, b: f32) -> bool {
+    (a - b).abs() < 0.01f32
+}
+
+priv fn frame_at(
+    mut w: ui.Scene<tinyasr_blood.app.Msg>,
+    mut s: tinyasr_blood.app.State,
+    now_ns: u64,
+) needs { tinyasr_blood.app.Backend } {
+    send_input(mut w, mut s, .Tick { now_ns })
+    step(mut w, s)
+}
+
+priv fn click_at(
+    mut w: ui.Scene<tinyasr_blood.app.Msg>,
+    mut s: tinyasr_blood.app.State,
+    x: f32,
+    y: f32,
+) needs { tinyasr_blood.app.Backend } {
+    send_input(mut w, mut s, .Move { x, y })
+    step(mut w, s)
+    send_input(mut w, mut s, .Down { x, y })
+    step(mut w, s)
+    send_input(mut w, mut s, .Up { x, y })
+    step(mut w, s)
+}
+
+priv fn send_input(
+    mut w: ui.Scene<tinyasr_blood.app.Msg>,
+    mut s: tinyasr_blood.app.State,
+    ev: ui.Input,
+) needs { tinyasr_blood.app.Backend } {
+    w.input_with(mut s, ev, tinyasr_blood.app.draw_fn, tinyasr_blood.app.update)
+}
+
+priv fn dispatch(
+    mut w: ui.Scene<tinyasr_blood.app.Msg>,
+    mut s: tinyasr_blood.app.State,
+    move msg: tinyasr_blood.app.Msg,
+) needs { tinyasr_blood.app.Backend } {
+    ui.dispatch_with(
+        mut w,
+        mut s,
+        move msg,
+        tinyasr_blood.app.draw_fn,
+        tinyasr_blood.app.update,
+    )
+}
+
+priv fn fire(
+    mut s: tinyasr_blood.app.State,
+    move msg: tinyasr_blood.app.Msg,
+) -> ui.Cmds<tinyasr_blood.app.Msg> needs { tinyasr_blood.app.Backend } {
+    let cmds = ui.Cmds.new<tinyasr_blood.app.Msg>()
+    tinyasr_blood.app.update(mut s, move msg, move cmds)
+}
+
+priv fn start_app(
+    mut w: ui.Scene<tinyasr_blood.app.Msg>,
+    mut s: tinyasr_blood.app.State,
+) needs { tinyasr_blood.app.Backend } {
+    step(mut w, s)
+    dispatch(mut w, mut s, .Start)
+    step(mut w, s)
+}
+
+priv fn key_char(ch: u32, mods: ui.Mods) -> ui.Input {
+    ui.Input.Key { key: ui.KeyIn.Char { ch }, mods }
+}
+
+test "caption shows only unconfirmed speech and clears once confirmed" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.version == 7u32
+        assert s.status == "LISTENING"
+        assert s.langs.len() == 4u64
+        assert s.langs[0u64] == "en"
+        assert s.langs[3u64] == "pt"
+        assert s.bars.len() == 4u64
+        assert !s.out_paused
+        assert !s.out_enabled || s.out_available
+        assert FakeControl.stats().start_calls == 1u64
+        assert FakeControl.stats().load_lang_calls == 1u64
+        assert FakeControl.stats().save_lang_calls == 0u64
+
+        FakeControl.set_transcript("hello", "wor")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == "wor"
+        assert tinyasr_blood.app.caption_text(s) == "wor"
+        assert !tinyasr_blood.app.caption_is_error(s)
+
+        // Confirmed speech moves to global typing and clears from the overlay.
+        FakeControl.set_transcript("hello world", "")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == ""
+        assert tinyasr_blood.app.caption_text(s) == ""
+
+        FakeControl.set_transcript("hello world again", "tail")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == "tail"
+
+        FakeControl.set_transcript("replaced", "")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == ""
+    }
+}
+
+test "bars are capped at five and aggregate extra backend bands" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_bars(9u32, 0.75f32)
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.bars.len() == 5u64
+        assert s.peaks.len() == 5u64
+        for i in 0..5u64 {
+            assert s.bars[i] > 0.70f32
+            assert s.bars[i] < 0.80f32
+        }
+        step(mut w, s)
+        assert s.bars.len() == 5u64
+    }
+}
+
+test "output gate pauses on host focus, deduplicates calls and resumes" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(1u64)
+        start_app(mut w, mut s)
+        assert !s.overlay_focus
+        assert !s.out_paused
+        assert FakeControl.stats().focus_calls == 1u64
+        assert FakeControl.stats().paused_calls == 0u64
+        assert FakeControl.stats().enabled
+
+        // Compositor reports overlay key focus: pause and dedupe repeated ticks.
+        FakeControl.set_host_focus(true)
+        dispatch(mut w, mut s, .Timer)
+        assert s.overlay_focus
+        assert s.out_paused
+        assert FakeControl.stats().paused
+        assert FakeControl.stats().paused_calls == 1u64
+        let calls_after_pause = FakeControl.stats().paused_calls
+        dispatch(mut w, mut s, .Timer)
+        assert FakeControl.stats().paused_calls == calls_after_pause
+        assert FakeControl.stats().focus_calls >= 3u64
+
+        // Focus leaves the overlay: global typing resumes.
+        FakeControl.set_host_focus(false)
+        dispatch(mut w, mut s, .Timer)
+        assert !s.overlay_focus
+        assert !s.out_paused
+        assert !FakeControl.stats().paused
+        assert FakeControl.stats().paused_calls == 2u64
+
+        // Toggling off and back on while paused never unpauses or replays queued text.
+        FakeControl.set_host_focus(true)
+        dispatch(mut w, mut s, .Timer)
+        assert s.out_paused
+        assert FakeControl.stats().paused_calls == 3u64
+        dispatch(mut w, mut s, .ToggleOutput)
+        assert !s.out_enabled
+        assert !FakeControl.stats().enabled
+        assert s.out_paused
+        assert FakeControl.stats().enabled_calls == 2u64
+        dispatch(mut w, mut s, .ToggleOutput)
+        assert s.out_enabled
+        assert FakeControl.stats().enabled
+        assert s.out_paused
+        assert FakeControl.stats().enabled_calls == 3u64
+        assert FakeControl.stats().paused_calls == 3u64
+
+        // Dropping host focus resumes output.
+        FakeControl.set_host_focus(false)
+        dispatch(mut w, mut s, .Timer)
+        assert !s.out_paused
+        assert !FakeControl.stats().paused
+        assert FakeControl.stats().paused_calls == 4u64
+    }
+}
+
+test "language switch, clear and retry reset session state and caption" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        FakeControl.set_transcript("hello", "par")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == "par"
+
+        // Successful language switch resets the unconfirmed caption.
+        dispatch(mut w, mut s, .SelectLang { index: 2u32 })
+        step(mut w, s)
+        assert s.lang == "it"
+        assert s.status == "LOADING"
+        assert s.field.value == ""
+        assert !s.focused
+        assert !s.out_paused
+        assert FakeControl.stats().set_lang_calls == 1u64
+        assert FakeControl.stats().last_lang == "it"
+        assert FakeControl.stats().save_lang_calls == 1u64
+        assert FakeControl.stats().saved_lang == "it"
+        assert !FakeControl.stats().paused
+
+        FakeControl.set_transcript("ciao", "ci")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == "ci"
+
+        // Failed language switch leaves the current session and caption untouched.
+        FakeControl.set_rcs(0i32, -1i32, 0i32)
+        dispatch(mut w, mut s, .SelectLang { index: 3u32 })
+        assert s.lang == "it"
+        assert s.field.value == "ci"
+        assert FakeControl.stats().set_lang_calls == 2u64
+        assert FakeControl.stats().save_lang_calls == 1u64
+        assert FakeControl.stats().saved_lang == "it"
+
+        // Clear resets the caption.
+        dispatch(mut w, mut s, .Clear)
+        step(mut w, s)
+        assert s.field.value == ""
+        assert !s.focused
+        assert !s.out_paused
+        assert FakeControl.stats().clear_calls == 1u64
+        assert !FakeControl.stats().paused
+
+        FakeControl.set_transcript("fresh", "")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == ""
+
+        FakeControl.set_transcript("fresh", "fr")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == "fr"
+
+        // Retry recovers from an error status and surfaces it in the caption.
+        FakeControl.set_status("ERROR", "mic broken")
+        dispatch(mut w, mut s, .Timer)
+        assert s.status == "ERROR"
+        assert tinyasr_blood.app.transcript_placeholder(s) == "! mic broken"
+        assert tinyasr_blood.app.transcript_placeholder_is_error(s)
+        assert tinyasr_blood.app.caption_text(s) == "! mic broken"
+        assert tinyasr_blood.app.caption_is_error(s)
+        dispatch(mut w, mut s, .Retry)
+        assert FakeControl.stats().retry_calls == 1u64
+        assert s.status == "LISTENING"
+        assert s.error == ""
+        assert tinyasr_blood.app.caption_text(s) == "fr"
+        assert !tinyasr_blood.app.caption_is_error(s)
+    }
+}
+
+test "language button cycles through languages and saves the latest selection" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_saved_lang("it")
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.lang == "it"
+        assert FakeControl.stats().start_calls == 1u64
+        assert FakeControl.stats().last_lang == "it"
+        assert FakeControl.stats().load_lang_calls == 1u64
+        assert FakeControl.stats().save_lang_calls == 0u64
+
+        FakeControl.set_transcript("ciao", "ci")
+        dispatch(mut w, mut s, .Timer)
+        assert s.field.value == "ci"
+
+        dispatch(mut w, mut s, .CycleLang)
+        assert s.lang == "pt"
+        assert s.status == "LOADING"
+        assert s.field.value == ""
+        assert FakeControl.stats().set_lang_calls == 1u64
+        assert FakeControl.stats().last_lang == "pt"
+        assert FakeControl.stats().save_lang_calls == 1u64
+        assert FakeControl.stats().saved_lang == "pt"
+
+        dispatch(mut w, mut s, .CycleLang)
+        assert s.lang == "auto"
+        assert FakeControl.stats().set_lang_calls == 2u64
+        assert FakeControl.stats().last_lang == "auto"
+        assert FakeControl.stats().save_lang_calls == 2u64
+        assert FakeControl.stats().saved_lang == "auto"
+
+        dispatch(mut w, mut s, .CycleLang)
+        assert s.lang == "en"
+        assert FakeControl.stats().save_lang_calls == 3u64
+        assert FakeControl.stats().saved_lang == "en"
+
+        dispatch(mut w, mut s, .CycleLang)
+        assert s.lang == "es"
+        assert FakeControl.stats().save_lang_calls == 4u64
+
+        // A failed switch keeps the active language and saved value.
+        FakeControl.set_rcs(0i32, -1i32, 0i32)
+        dispatch(mut w, mut s, .CycleLang)
+        assert s.lang == "es"
+        assert FakeControl.stats().set_lang_calls == 5u64
+        assert FakeControl.stats().save_lang_calls == 4u64
+        assert FakeControl.stats().saved_lang == "es"
+    }
+}
+
+test "startup accepts saved auto language" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_saved_lang("auto")
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.lang == "auto"
+        assert FakeControl.stats().last_lang == "auto"
+        assert tinyasr_blood.app.caption_text(s) == ""
+    }
+}
+
+test "startup ignores an unknown saved language and falls back to English" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_saved_lang("xx")
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.lang == "en"
+        assert FakeControl.stats().last_lang == "en"
+        assert FakeControl.stats().load_lang_calls == 1u64
+        assert FakeControl.stats().save_lang_calls == 0u64
+    }
+}
+
+test "output chip and placeholder expose unavailable wtype state" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_out(false, "wtype not found in PATH")
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert !s.out_available
+        assert s.out_error == "wtype not found in PATH"
+        assert tinyasr_blood.app.output_chip_label(s) == "OUT!"
+        assert tinyasr_blood.app.output_alert(s) == "wtype not found in PATH"
+        assert tinyasr_blood.app.transcript_placeholder(s) == "! wtype not found in PATH"
+        assert tinyasr_blood.app.transcript_placeholder_is_error(s)
+
+        dispatch(mut w, mut s, .ToggleOutput)
+        assert !s.out_enabled
+        assert tinyasr_blood.app.output_chip_label(s) == "OFF"
+        assert tinyasr_blood.app.output_alert(s) == ""
+        assert tinyasr_blood.app.transcript_placeholder(s).starts_with("// listening")
+        assert !tinyasr_blood.app.transcript_placeholder_is_error(s)
+        assert !FakeControl.stats().enabled
+
+        dispatch(mut w, mut s, .ToggleOutput)
+        assert s.out_enabled
+        assert tinyasr_blood.app.output_chip_label(s) == "OUT!"
+        assert tinyasr_blood.app.transcript_placeholder_is_error(s)
+
+        FakeControl.set_out(true, "")
+        dispatch(mut w, mut s, .Timer)
+        assert s.out_available
+        assert s.out_error == ""
+        assert tinyasr_blood.app.output_chip_label(s) == "OUT"
+        assert tinyasr_blood.app.output_alert(s) == ""
+        assert tinyasr_blood.app.transcript_placeholder(s).starts_with("// listening")
+    }
+}
+
+test "timer rearms until quit and quit stops the backend" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        let start_cmds = fire(mut s, .Start)
+        assert ui.Cmds.len(start_cmds) == 1u64
+        assert ui.Cmds.pop(mut start_cmds) is .Some { value: .After { .. } }
+
+        let tick_cmds = fire(mut s, .Timer)
+        assert ui.Cmds.len(tick_cmds) == 1u64
+        assert ui.Cmds.pop(mut tick_cmds) is .Some { value: .After { .. } }
+
+        let quit_cmds = fire(mut s, .Quit)
+        assert s.quit_requested
+        assert FakeControl.stats().stop_calls == 1u64
+        assert ui.Cmds.len(quit_cmds) == 1u64
+        assert ui.Cmds.pop(mut quit_cmds) is .Some { value: .Quit }
+
+        let after_quit = fire(mut s, .Timer)
+        assert ui.Cmds.len(after_quit) == 0u64
+    }
+}
+
+test "pause button toggles listening, clears caption and gates output" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(1u64)
+        start_app(mut w, mut s)
+        FakeControl.set_transcript("hello", "par")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.field.value == "par"
+        assert tinyasr_blood.app.caption_text(s) == "par"
+
+        let pause_id = pause_hit_id()
+        hover_panel(mut w, mut s)
+        send_input(mut w, mut s, ui.Input.Activate { id: pause_id })
+        assert s.paused
+        assert s.status == "PAUSED"
+        assert s.field.value == ""
+        assert tinyasr_blood.app.caption_text(s) == ""
+        assert s.out_paused
+        assert FakeControl.stats().capture_paused
+        assert FakeControl.stats().capture_paused_calls == 1u64
+        assert FakeControl.stats().paused
+        assert FakeControl.stats().paused_calls == 1u64
+
+        // Switching language while paused keeps listening paused.
+        dispatch(mut w, mut s, .CycleLang)
+        assert s.paused
+        assert s.status == "PAUSED"
+        assert s.out_paused
+        assert FakeControl.stats().capture_paused
+        assert FakeControl.stats().capture_paused_calls == 1u64
+
+        // Clicking again resumes listening and global typing.
+        send_input(mut w, mut s, ui.Input.Activate { id: pause_id })
+        assert !s.paused
+        assert s.status == "LISTENING"
+        assert !s.out_paused
+        assert !FakeControl.stats().capture_paused
+        assert FakeControl.stats().capture_paused_calls == 2u64
+        assert !FakeControl.stats().paused
+        assert FakeControl.stats().paused_calls == 2u64
+
+        // Host focus still gates output while listening is active.
+        FakeControl.set_host_focus(true)
+        dispatch(mut w, mut s, .Timer)
+        assert s.out_paused
+        assert !s.paused
+        assert s.overlay_focus
+    }
+}
+
+test "close button stops the backend and requests quit" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert !s.quit_requested
+        assert FakeControl.stats().stop_calls == 0u64
+        let close_id = close_hit_id()
+        hover_panel(mut w, mut s)
+        send_input(mut w, mut s, ui.Input.Activate { id: close_id })
+        assert s.quit_requested
+        assert FakeControl.stats().stop_calls == 1u64
+    }
+}
+
+test "compact pill rests centered with hidden controls and animates hover reveal" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = animated_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+
+        let rest = shown_rect(w, panel_id())
+        assert approx(rest.w, tinyasr_blood.model.COMPACT_W)
+        assert approx(rest.h, tinyasr_blood.model.COMPACT_H)
+        assert approx(rest.x + rest.w * 0.5f32, tinyasr_blood.model.WINDOW_W * 0.5f32)
+        assert approx(rest.y + rest.h * 0.5f32, tinyasr_blood.model.STAGE_H * 0.5f32)
+        assert shown_alpha(w, pause_hit_id()) == 0.0f32
+        assert shown_alpha(w, lang_hit_id()) == 0.0f32
+        assert shown_alpha(w, close_hit_id()) == 0.0f32
+        assert !has_hit(w, pause_hit_id())
+        assert !has_hit(w, lang_hit_id())
+        assert !has_hit(w, close_hit_id())
+        assert has_hit(w, panel_id())
+        assert !w.wants_frame_now()
+
+        // A stationary pointer inside the compact pill starts the reveal spring.
+        send_input(mut w, mut s, .Move { x: 112.0f32, y: 24.0f32 })
+        step(mut w, s)
+        frame_at(mut w, mut s, 0u64)
+        assert w.wants_frame_now()
+        assert approx(shown_rect(w, panel_id()).w, tinyasr_blood.model.COMPACT_W)
+
+        frame_at(mut w, mut s, 48_000_000u64)
+        let mid = shown_rect(w, panel_id())
+        assert mid.w > tinyasr_blood.model.COMPACT_W
+        assert mid.w < tinyasr_blood.model.full_panel_w()
+        assert approx(mid.x + mid.w * 0.5f32, tinyasr_blood.model.WINDOW_W * 0.5f32)
+        assert approx(mid.y + mid.h * 0.5f32, tinyasr_blood.model.STAGE_H * 0.5f32)
+        assert shown_alpha(w, pause_hit_id()) > 0.0f32
+
+        frame_at(mut w, mut s, 5_000_000_000u64)
+        step(mut w, s)
+        let expanded = shown_rect(w, panel_id())
+        assert approx(expanded.w, tinyasr_blood.model.full_panel_w())
+        assert approx(expanded.h, tinyasr_blood.model.EXPANDED_H)
+        assert approx(expanded.y, (tinyasr_blood.model.STAGE_H - tinyasr_blood.model.EXPANDED_H) * 0.5f32)
+        assert shown_alpha(w, pause_hit_id()) == 1.0f32
+        assert shown_alpha(w, lang_hit_id()) == 1.0f32
+        assert shown_alpha(w, close_hit_id()) == 1.0f32
+        assert has_hit(w, pause_hit_id())
+        assert has_hit(w, lang_hit_id())
+        assert has_hit(w, close_hit_id())
+        assert !w.wants_frame_now()
+
+        // Leaving the expanded panel collapses it back to the compact pill.
+        send_input(mut w, mut s, .Move { x: 1.0f32, y: 60.0f32 })
+        step(mut w, s)
+        frame_at(mut w, mut s, 5_000_000_000u64)
+        frame_at(mut w, mut s, 5_016_000_000u64)
+        let collapsing = shown_rect(w, panel_id())
+        assert collapsing.w < tinyasr_blood.model.full_panel_w()
+        assert collapsing.w > tinyasr_blood.model.COMPACT_W
+        frame_at(mut w, mut s, 9_000_000_000u64)
+        step(mut w, s)
+        let back = shown_rect(w, panel_id())
+        assert approx(back.w, tinyasr_blood.model.COMPACT_W)
+        assert approx(back.h, tinyasr_blood.model.COMPACT_H)
+        assert shown_alpha(w, pause_hit_id()) == 0.0f32
+        assert !has_hit(w, pause_hit_id())
+        assert !w.wants_frame_now()
+    }
+}
+
+test "hidden controls ignore clicks until hover reveals them" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.lang == "en"
+
+        // Expanded control positions are outside the compact pill: clicks do nothing.
+        click_at(mut w, mut s, 19.0f32, 24.0f32)
+        assert !s.paused
+        click_at(mut w, mut s, 197.0f32, 24.0f32)
+        assert !s.quit_requested
+
+        // Hovering the compact pill expands it and makes controls clickable.
+        hover_panel(mut w, mut s)
+        assert approx(shown_rect(w, panel_id()).w, tinyasr_blood.model.full_panel_w())
+        assert has_hit(w, pause_hit_id())
+        assert has_hit(w, lang_hit_id())
+
+        click_at(mut w, mut s, 19.0f32, 24.0f32)
+        assert s.paused
+        click_at(mut w, mut s, 162.0f32, 24.0f32)
+        assert s.lang == "es"
+        assert FakeControl.stats().last_lang == "es"
+        assert FakeControl.stats().save_lang_calls == 1u64
+        assert !s.quit_requested
+        click_at(mut w, mut s, 197.0f32, 24.0f32)
+        assert s.quit_requested
+        assert FakeControl.stats().stop_calls == 1u64
+    }
+}
+
+test "start failure surfaces error status" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_rcs(-1i32, 0i32, 0i32)
+        let s = tinyasr_blood.app.initial_state(0u64)
+        let _ = fire(mut s, .Start)
+        assert s.status == "ERROR"
+        assert s.error == "start failed"
+        assert tinyasr_blood.app.transcript_placeholder(s) == "! start failed"
+        assert tinyasr_blood.app.transcript_placeholder_is_error(s)
+    }
+}
+
+priv fn menu_scene() -> ui.Scene<tinyasr_blood.app.Msg> {
+    let w = ui.Scene.open<tinyasr_blood.app.Msg>(
+        256u64,
+        tinyasr_blood.model.WINDOW_W,
+        tinyasr_blood.model.window_height(true),
+    )
+    w.prefer(.Instant)
+    w
+}
+
+priv fn menu_id() -> ui.Id {
+    ui.key("root").child("menu")
+}
+
+priv fn menu_close_id() -> ui.Id {
+    ui.key("root")
+        .child("menu")
+        .child("panel")
+        .child("content")
+        .child("header")
+        .child("actions")
+        .child("close")
+}
+
+priv fn menu_theme_id() -> ui.Id {
+    ui.key("root")
+        .child("menu")
+        .child("panel")
+        .child("content")
+        .child("header")
+        .child("actions")
+        .child("theme")
+}
+
+priv fn menu_cancel_id() -> ui.Id {
+    ui.key("root")
+        .child("menu")
+        .child("panel")
+        .child("content")
+        .child("status")
+        .child("cancel")
+}
+
+priv fn menu_retry_id() -> ui.Id {
+    ui.key("root")
+        .child("menu")
+        .child("panel")
+        .child("content")
+        .child("status")
+        .child("retry")
+}
+
+priv fn menu_refresh_id() -> ui.Id {
+    ui.key("root")
+        .child("menu")
+        .child("panel")
+        .child("content")
+        .child("status")
+        .child("refresh")
+}
+
+priv fn menu_row_hit_id(index: u64) -> ui.Id {
+    ui.key("root")
+        .child("menu")
+        .child("panel")
+        .child("content")
+        .child("list")
+        .child("row_${index}")
+        .child("hit")
+}
+
+priv fn menu_list_id() -> ui.Id {
+    ui.key("root")
+        .child("menu")
+        .child("panel")
+        .child("content")
+        .child("list")
+}
+
+test "startup loads persisted theme and active model from config" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_saved_lang("auto")
+        FakeControl.set_saved_theme("ice")
+        FakeControl.set_saved_model("ja.tzf.gz")
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.lang == "auto"
+        assert s.theme is tinyasr_blood.theme.Theme.Ice
+        assert s.model == "ja.tzf.gz"
+        assert FakeControl.stats().last_asr_path == "ja.tzf.gz"
+        assert FakeControl.stats().last_lang == "auto"
+        assert FakeControl.stats().load_theme_calls == 1u64
+        assert FakeControl.stats().load_model_calls == 1u64
+        assert FakeControl.stats().save_theme_calls == 0u64
+        assert FakeControl.stats().save_model_calls == 0u64
+        assert FakeControl.stats().resize_calls == 0u64
+    }
+}
+
+test "startup falls back to crimson and the default model on invalid config" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_saved_theme("neon")
+        FakeControl.set_saved_model("../evil.tzf.gz")
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.theme is tinyasr_blood.theme.Theme.Crimson
+        assert s.model == "en-es-it-pt.tzf.gz"
+        assert FakeControl.stats().last_asr_path == "en-es-it-pt.tzf.gz"
+    }
+}
+
+test "theme cycling updates palette and persists the selected slug" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.theme is tinyasr_blood.theme.Theme.Crimson
+        dispatch(mut w, mut s, .CycleTheme)
+        assert s.theme is tinyasr_blood.theme.Theme.Synthwave
+        assert FakeControl.stats().save_theme_calls == 1u64
+        assert FakeControl.stats().saved_theme == "synthwave"
+        dispatch(mut w, mut s, .CycleTheme)
+        assert s.theme is tinyasr_blood.theme.Theme.Acid
+        assert FakeControl.stats().save_theme_calls == 2u64
+        assert FakeControl.stats().saved_theme == "acid"
+        step(mut w, s)
+    }
+}
+
+test "double click on language button opens the model menu and resizes window" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_catalog_entries(
+            ["en-es-it-pt.tzf.gz", "ja.tzf.gz"],
+            [30_000_000u64, 5_000_000u64],
+        )
+        FakeControl.set_installed(["en-es-it-pt.tzf.gz"])
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        hover_panel(mut w, mut s)
+        assert has_hit(w, lang_hit_id())
+        let before_resize = FakeControl.stats().resize_calls
+        // Two rapid clicks on the language chip open the model menu.
+        click_at(mut w, mut s, 166.0f32, 24.0f32)
+        click_at(mut w, mut s, 166.0f32, 24.0f32)
+        assert s.menu_open
+        assert FakeControl.stats().catalog_refresh_calls == 1u64
+        assert s.catalog.len() == 2u64
+        assert s.catalog[0u64].name == "en-es-it-pt.tzf.gz"
+        assert s.catalog[0u64].installed
+        assert s.catalog[0u64].size == 30_000_000u64
+        assert s.catalog[1u64].name == "ja.tzf.gz"
+        assert !s.catalog[1u64].installed
+        assert FakeControl.stats().resize_calls > before_resize
+        assert FakeControl.stats().last_resize_w == tinyasr_blood.model.WINDOW_W
+        assert FakeControl.stats().last_resize_h == tinyasr_blood.model.window_height(true)
+        let lang_after_open = s.lang.clone()
+        assert lang_after_open == "es"
+
+        // The host grows the scene to the requested height; the stage moves down.
+        send_input(mut w, mut s, .Resize {
+            width: tinyasr_blood.model.WINDOW_W
+            height: tinyasr_blood.model.window_height(true)
+        })
+        step(mut w, s)
+        frame_at(mut w, mut s, 1_000_000_000u64)
+        step(mut w, s)
+        // Hover the compact pill center first so the stage expands again, then double click.
+        let stage_y = tinyasr_blood.model.MODEL_MENU_H
+        send_input(mut w, mut s, .Move { x: 112.0f32, y: stage_y + 24.0f32 })
+        step(mut w, s)
+        assert has_hit(w, lang_hit_id())
+        click_at(mut w, mut s, 166.0f32, stage_y + 24.0f32)
+        click_at(mut w, mut s, 166.0f32, stage_y + 24.0f32)
+        assert !s.menu_open
+        assert FakeControl.stats().last_resize_h == tinyasr_blood.model.WINDOW_H
+        assert s.lang == "it"
+    }
+}
+
+test "model menu selects installed model, restarts session and saves config" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_catalog_entries(
+            ["en-es-it-pt.tzf.gz", "fr-de.tzf.gz"],
+            [30_000_000u64, 6_000_000u64],
+        )
+        FakeControl.set_installed(["en-es-it-pt.tzf.gz", "fr-de.tzf.gz"])
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert s.menu_open
+        assert s.model == "en-es-it-pt.tzf.gz"
+        assert FakeControl.stats().start_calls == 1u64
+        assert s.catalog.len() == 2u64
+        let row0 = menu_row_hit_id(0u64)
+        let row1 = menu_row_hit_id(1u64)
+        assert has_hit(w, row0)
+        assert has_hit(w, row1)
+        step(mut w, s)
+        assert has_hit(w, row1)
+
+        send_input(mut w, mut s, ui.Input.Activate { id: row1 })
+        step(mut w, s)
+        assert s.model == "fr-de.tzf.gz"
+        assert !s.menu_open
+        assert FakeControl.stats().start_calls == 2u64
+        assert FakeControl.stats().last_asr_path == "fr-de.tzf.gz"
+        assert FakeControl.stats().last_lang == "en"
+        assert FakeControl.stats().save_model_calls == 1u64
+        assert FakeControl.stats().saved_model == "fr-de.tzf.gz"
+        assert FakeControl.stats().last_resize_h == tinyasr_blood.model.WINDOW_H
+        assert s.field.value == ""
+    }
+}
+
+test "failed model selection keeps the menu open and reports the error" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_catalog_entries(
+            ["en-es-it-pt.tzf.gz", "fr-de.tzf.gz"],
+            [30_000_000u64, 6_000_000u64],
+        )
+        FakeControl.set_installed(["en-es-it-pt.tzf.gz", "fr-de.tzf.gz"])
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert has_hit(w, menu_row_hit_id(1u64))
+        FakeControl.set_rcs(-1i32, 0i32, 0i32)
+        dispatch(mut w, mut s, .SelectModel { name: "fr-de.tzf.gz" })
+        step(mut w, s)
+        assert s.model == "en-es-it-pt.tzf.gz"
+        assert s.menu_open
+        assert s.status == "ERROR"
+        assert s.error == "start failed"
+        assert FakeControl.stats().save_model_calls == 0u64
+    }
+}
+
+test "model menu download progresses, cancels, retries and installs" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_catalog_entries(
+            ["en-es-it-pt.tzf.gz", "ja.tzf.gz"],
+            [30_000_000u64, 5_000_000u64],
+        )
+        FakeControl.set_installed(["en-es-it-pt.tzf.gz"])
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert tinyasr_blood.app.menu_status_text(s) == "2 models available"
+        step(mut w, s)
+        assert has_hit(w, menu_row_hit_id(1u64))
+
+        // Clicking a missing model starts its download and shows progress.
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_row_hit_id(1u64) })
+        step(mut w, s)
+        assert FakeControl.stats().download_start_calls == 1u64
+        assert FakeControl.stats().last_download_started == "ja.tzf.gz"
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_RUNNING
+        assert s.download_name == "ja.tzf.gz"
+        assert s.download_total == 5_000_000u64
+        assert tinyasr_blood.app.menu_status_text(s) == "ja.tzf.gz 0%"
+        assert has_hit(w, menu_cancel_id())
+
+        FakeControl.set_download(1i32, "ja.tzf.gz", 2_500_000u64, 5_000_000u64, "")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.download_done == 2_500_000u64
+        assert tinyasr_blood.app.menu_status_text(s) == "ja.tzf.gz 50%"
+        assert has_hit(w, menu_cancel_id())
+
+        // Canceling stops the download and offers retry.
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_cancel_id() })
+        step(mut w, s)
+        assert FakeControl.stats().download_cancel_calls == 1u64
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_CANCELED
+        assert tinyasr_blood.app.menu_status_text(s) == "Download canceled"
+        assert has_hit(w, menu_retry_id())
+
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_retry_id() })
+        step(mut w, s)
+        assert FakeControl.stats().download_start_calls == 2u64
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_RUNNING
+
+        // A failed download shows the error and can be retried.
+        FakeControl.set_download(3i32, "ja.tzf.gz", 1024u64, 5_000_000u64, "network down")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_ERROR
+        assert s.download_error == "network down"
+        assert tinyasr_blood.app.menu_status_text(s) == "! network down"
+        assert has_hit(w, menu_retry_id())
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_retry_id() })
+        step(mut w, s)
+        assert FakeControl.stats().download_start_calls == 3u64
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_RUNNING
+
+        // Completion marks the entry installed and it can then be selected.
+        FakeControl.set_download(2i32, "ja.tzf.gz", 5_000_000u64, 5_000_000u64, "")
+        dispatch(mut w, mut s, .Timer)
+        step(mut w, s)
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_DONE
+        assert s.catalog[1u64].installed
+        assert tinyasr_blood.app.menu_status_text(s) == "Installed ja.tzf.gz"
+        assert has_hit(w, menu_row_hit_id(1u64))
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_row_hit_id(1u64) })
+        step(mut w, s)
+        assert s.model == "ja.tzf.gz"
+        assert !s.menu_open
+        assert FakeControl.stats().save_model_calls == 1u64
+        assert FakeControl.stats().saved_model == "ja.tzf.gz"
+    }
+}
+
+test "model menu handles catalog errors and download start failure with retry" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_catalog_state(3i32, "catalog offline")
+        FakeControl.set_download_start_rc(-1i32)
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert s.menu_open
+        assert s.catalog_state == tinyasr_blood.model.CATALOG_ERROR
+        assert s.catalog_error == "catalog offline"
+        assert tinyasr_blood.app.menu_status_text(s) == "! catalog offline"
+        step(mut w, s)
+        assert has_hit(w, menu_refresh_id())
+
+        // Retry refreshes the catalog.
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_refresh_id() })
+        step(mut w, s)
+        assert FakeControl.stats().catalog_refresh_calls == 1u64
+        assert s.catalog_state == tinyasr_blood.model.CATALOG_READY
+        assert tinyasr_blood.app.menu_status_text(s) == "0 models available"
+
+        // A synchronous download start failure surfaces a retryable error.
+        dispatch(mut w, mut s, .DownloadModel { name: "ja.tzf.gz" })
+        step(mut w, s)
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_ERROR
+        assert s.download_error == "cannot start download"
+        assert tinyasr_blood.app.menu_status_text(s) == "! cannot start download"
+        assert has_hit(w, menu_retry_id())
+        FakeControl.set_download_start_rc(0i32)
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_retry_id() })
+        step(mut w, s)
+        assert FakeControl.stats().download_start_calls == 2u64
+        assert FakeControl.stats().last_download_started == "ja.tzf.gz"
+        assert s.download_state == tinyasr_blood.model.DOWNLOAD_RUNNING
+    }
+}
+
+test "model menu close and theme buttons update state and resize" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_saved_theme("ice")
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert s.menu_open
+        assert s.theme is tinyasr_blood.theme.Theme.Ice
+        step(mut w, s)
+        assert has_hit(w, menu_theme_id())
+        assert has_hit(w, menu_close_id())
+
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_theme_id() })
+        step(mut w, s)
+        assert s.theme is tinyasr_blood.theme.Theme.Amber
+        assert FakeControl.stats().save_theme_calls == 1u64
+        assert FakeControl.stats().saved_theme == "amber"
+
+        send_input(mut w, mut s, ui.Input.Activate { id: menu_close_id() })
+        step(mut w, s)
+        assert !s.menu_open
+        assert FakeControl.stats().last_resize_w == tinyasr_blood.model.WINDOW_W
+        assert FakeControl.stats().last_resize_h == tinyasr_blood.model.WINDOW_H
+    }
+}
+
+test "model menu scrolls a long catalog list" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let names: Vec<str> = []
+        let sizes: Vec<u64> = []
+        for i in 0..12u64 {
+            names.push("m${i}.tzf.gz")
+            sizes.push(1_000_000u64 * (i + 1u64))
+        }
+        FakeControl.set_catalog_entries(names, sizes)
+        FakeControl.set_installed(["m0.tzf.gz"])
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert s.catalog.len() == 12u64
+        step(mut w, s)
+        let top_before = shown_rect(w, menu_row_hit_id(0u64))
+        assert has_hit(w, menu_row_hit_id(0u64))
+        assert !has_hit(w, menu_row_hit_id(11u64))
+
+        let list_rect = shown_rect(w, menu_list_id())
+        send_input(mut w, mut s, ui.Input.Wheel {
+            x: list_rect.x + list_rect.w * 0.5f32
+            y: list_rect.y + list_rect.h * 0.5f32
+            dy: 120.0f32
+        })
+        step(mut w, s)
+        step(mut w, s)
+        let top_after = shown_rect(w, menu_row_hit_id(0u64))
+        assert top_after.y < top_before.y
+        assert has_hit(w, menu_row_hit_id(11u64))
+    }
+}
+
+test "quit stops the backend once" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        let _ = fire(mut s, .Start)
+        assert FakeControl.stats().stop_calls == 0u64
+        let _ = fire(mut s, .Quit)
+        assert s.quit_requested
+        assert FakeControl.stats().stop_calls == 1u64
+        let _ = fire(mut s, .Quit)
+        assert FakeControl.stats().stop_calls == 1u64
+    }
+}
+
+test "model switch adopts a language supported by the new model" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_catalog_entries(
+            ["en-es-it-pt.tzf.gz", "ja.tzf.gz"],
+            [30_000_000u64, 38_000_000u64],
+        )
+        FakeControl.set_installed(["en-es-it-pt.tzf.gz", "ja.tzf.gz"])
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert s.lang == "en"
+        assert s.langs.len() == 4u64
+        assert FakeControl.stats().start_calls == 1u64
+
+        // Switching to a Japanese-only model starts with the old language first;
+        // the loaded model reports only "ja" and the UI restarts with it.
+        dispatch(mut w, mut s, .SelectModel { name: "ja.tzf.gz" })
+        assert s.model == "ja.tzf.gz"
+        assert FakeControl.stats().start_calls == 2u64
+        FakeControl.set_langs(["ja"])
+        dispatch(mut w, mut s, .Timer)
+        assert s.langs.len() == 1u64
+        assert s.langs[0u64] == "ja"
+        assert s.lang == "ja"
+        assert FakeControl.stats().start_calls == 3u64
+        assert FakeControl.stats().last_asr_path == "ja.tzf.gz"
+        assert FakeControl.stats().last_lang == "ja"
+        assert FakeControl.stats().save_lang_calls == 1u64
+        assert FakeControl.stats().saved_lang == "ja"
+        assert s.status == "LOADING"
+        assert s.error == ""
+
+        // A later tick does not restart again once the language is supported.
+        dispatch(mut w, mut s, .Timer)
+        assert FakeControl.stats().start_calls == 3u64
+        assert FakeControl.stats().save_lang_calls == 1u64
+        step(mut w, s)
+    }
+}
+
+test "model language fallback prefers English and leaves AUTO alone" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_saved_lang("it")
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        assert s.lang == "it"
+        FakeControl.set_langs(["fr", "en", "de"])
+        dispatch(mut w, mut s, .Timer)
+        assert s.langs.len() == 3u64
+        assert s.lang == "en"
+        assert FakeControl.stats().start_calls == 2u64
+        assert FakeControl.stats().last_lang == "en"
+        assert FakeControl.stats().saved_lang == "en"
+
+        // AUTO keeps working across model changes because tinylid chooses per utterance.
+        FakeControl.reset()
+        FakeControl.set_saved_lang("auto")
+        let w2 = fresh_scene()
+        let s2 = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w2, mut s2)
+        assert s2.lang == "auto"
+        FakeControl.set_langs(["ja"])
+        dispatch(mut w2, mut s2, .Timer)
+        assert s2.lang == "auto"
+        assert FakeControl.stats().start_calls == 1u64
+        assert FakeControl.stats().save_lang_calls == 0u64
+    }
+}
+
+test "selecting a model while paused keeps listening and output paused" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_catalog_entries(
+            ["en-es-it-pt.tzf.gz", "fr-de.tzf.gz"],
+            [30_000_000u64, 32_000_000u64],
+        )
+        FakeControl.set_installed(["en-es-it-pt.tzf.gz", "fr-de.tzf.gz"])
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(0u64)
+        start_app(mut w, mut s)
+        dispatch(mut w, mut s, .TogglePause)
+        assert s.paused
+        assert s.out_paused
+        assert FakeControl.stats().paused
+        let before_paused_calls = FakeControl.stats().paused_calls
+        dispatch(mut w, mut s, .SelectModel { name: "fr-de.tzf.gz" })
+        assert s.model == "fr-de.tzf.gz"
+        assert s.paused
+        assert s.out_paused
+        assert FakeControl.stats().capture_paused
+        assert FakeControl.stats().paused
+        assert FakeControl.stats().paused_calls > before_paused_calls
+        assert FakeControl.stats().save_model_calls == 1u64
+        assert FakeControl.stats().saved_model == "fr-de.tzf.gz"
+    }
+}

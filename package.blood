@@ -1,0 +1,19 @@
+Package {
+    name: "tinyasr_blood"
+    version: "0.1.0"
+    entry: "tinyasr_blood.main"
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "motion", source: .Blood }
+    ]
+    ffi: Ffi {
+        symbols: ["tasr_*"]
+        common: Link {
+            c_sources: ["src/audio_shim.c"]
+            include_dirs: ["src", "vendor/tinyasr/include"]
+            c_flags: ["-std=c11", "-O2", "-Wall", "-Wextra", "-pthread"]
+            libs: ["tinyasr", "pulse-simple", "pulse", "z", "curl", "json-c", "pthread", "dl", "m"]
+            ld_flags: ["-Lvendor/lib"]
+        }
+    }
+}

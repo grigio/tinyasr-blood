@@ -1,0 +1,296 @@
+namespace tinyasr_blood.model_tests
+
+test "theme cycles through five palettes and wraps to crimson" {
+    let t = tinyasr_blood.theme.Theme.Crimson
+    assert tinyasr_blood.theme.label(t) == "CRIMSON"
+    let a = tinyasr_blood.theme.next(t)
+    assert a is tinyasr_blood.theme.Theme.Synthwave
+    assert tinyasr_blood.theme.label(a) == "SYNTHWAVE"
+    let b = tinyasr_blood.theme.next(a)
+    assert b is tinyasr_blood.theme.Theme.Acid
+    let c = tinyasr_blood.theme.next(b)
+    assert c is tinyasr_blood.theme.Theme.Ice
+    let d = tinyasr_blood.theme.next(c)
+    assert d is tinyasr_blood.theme.Theme.Amber
+    assert tinyasr_blood.theme.next(d) is tinyasr_blood.theme.Theme.Crimson
+}
+
+test "every palette has an opaque accent and dark background" {
+    let themes: [tinyasr_blood.theme.Theme; 5] = [
+        .Crimson, .Synthwave, .Acid, .Ice, .Amber
+    ]
+    for t in themes {
+        let p = tinyasr_blood.theme.palette(t)
+        assert p.accent.a > 0.99f32
+        assert p.bg_top.a > 0.70f32
+        assert p.bg_top.a < 0.90f32
+        assert p.bg_bottom.a > p.bg_top.a
+        assert p.bg_bottom.a < 1.0f32
+        assert p.text.a > 0.99f32
+        assert !tinyasr_blood.theme.label(t).is_empty()
+    }
+    let c = tinyasr_blood.theme.palette(.Crimson)
+    assert c.accent.r > 0.9f32
+    assert c.accent.b < 0.5f32
+}
+
+test "language codes and labels map the default model" {
+    assert tinyasr_blood.model.chip_count() == 4u32
+    assert tinyasr_blood.model.chip_code(0u32) == "en"
+    assert tinyasr_blood.model.chip_code(1u32) == "es"
+    assert tinyasr_blood.model.chip_code(2u32) == "it"
+    assert tinyasr_blood.model.chip_code(3u32) == "pt"
+    assert tinyasr_blood.model.chip_code(9u32) == ""
+    assert tinyasr_blood.model.lang_label("en") == "EN"
+    assert tinyasr_blood.model.lang_label("pt") == "PT"
+    assert tinyasr_blood.model.lang_label("auto") == "AUTO"
+    assert tinyasr_blood.model.lang_label("fr") == "FR"
+    assert tinyasr_blood.model.upper_ascii("aZ-9") == "AZ-9"
+}
+
+test "language cycle advances, wraps and normalizes saved codes" {
+    let langs: Vec<str> = ["en", "es", "it", "pt"]
+    assert tinyasr_blood.model.next_lang("en", langs) == "es"
+    assert tinyasr_blood.model.next_lang("es", langs) == "it"
+    assert tinyasr_blood.model.next_lang("pt", langs) == "auto"
+    assert tinyasr_blood.model.next_lang("auto", langs) == "en"
+    assert tinyasr_blood.model.next_lang("unknown", langs) == "en"
+    let empty: Vec<str> = []
+    assert tinyasr_blood.model.next_lang("pt", empty) == "auto"
+    assert tinyasr_blood.model.next_lang("auto", empty) == "en"
+    assert tinyasr_blood.model.normalize_lang(" it\n") == "it"
+    assert tinyasr_blood.model.normalize_lang("en") == "en"
+    assert tinyasr_blood.model.normalize_lang(" AUTO ") == "auto"
+    assert tinyasr_blood.model.normalize_lang("xx") == ""
+    assert tinyasr_blood.model.normalize_lang("") == ""
+}
+
+test "statuses produce compact labels and recovery hints" {
+    assert tinyasr_blood.model.status_label("LISTENING") == "LIVE"
+    assert tinyasr_blood.model.status_label("LOADING") == "BOOT"
+    assert tinyasr_blood.model.status_label("MIC ERROR") == "MIC ERR"
+    assert tinyasr_blood.model.status_label("ERROR") == "FAULT"
+    assert tinyasr_blood.model.status_label("STOPPED") == "IDLE"
+    assert tinyasr_blood.model.status_label("") == "BOOT"
+    assert tinyasr_blood.model.is_error_status("ERROR")
+    assert tinyasr_blood.model.is_error_status("MIC ERROR")
+    assert !tinyasr_blood.model.is_error_status("LISTENING")
+    assert tinyasr_blood.model.placeholder("LOADING", "").starts_with("// loading")
+    assert tinyasr_blood.model.placeholder("LISTENING", "").starts_with("// listening")
+    assert tinyasr_blood.model.placeholder("ERROR", "") == "// recognizer unavailable"
+    assert tinyasr_blood.model.placeholder("LISTENING", "boom") == "boom"
+}
+
+test "clamp01 handles values, infinities and NaN" {
+    assert tinyasr_blood.model.clamp01(-2.0f32) == 0.0f32
+    assert tinyasr_blood.model.clamp01(0.25f32) == 0.25f32
+    assert tinyasr_blood.model.clamp01(4.0f32) == 1.0f32
+    assert tinyasr_blood.model.clamp01(0.0f32 / 0.0f32) == 0.0f32
+    assert tinyasr_blood.model.clamp01(1.0f32 / 0.0f32) == 0.0f32
+}
+
+test "tail_bytes keeps short strings and trims on word boundaries" {
+    assert tinyasr_blood.model.tail_bytes("hello", 10u64) == "hello"
+    let long = "alpha beta gamma delta epsilon"
+    let cut = tinyasr_blood.model.tail_bytes(long, 12u64)
+    assert cut.len() <= 12u64
+    assert cut == "epsilon"
+    let no_space = tinyasr_blood.model.tail_bytes("abcdefghij", 4u64)
+    assert no_space == "ghij"
+    let utf8 = "ciao mondo è finito"
+    let u = tinyasr_blood.model.tail_bytes(utf8, 6u64)
+    assert u.len() <= 6u64
+    assert !u.is_empty()
+}
+
+test "voice stage is centered between pause and control clusters" {
+    let panel_w = tinyasr_blood.model.WINDOW_W - tinyasr_blood.model.PANEL_MARGIN * 2.0f32
+    let gap = tinyasr_blood.model.voice_gap(panel_w)
+    let cx = tinyasr_blood.model.voice_center_x(panel_w)
+    let span = tinyasr_blood.model.bars_span()
+    assert (span - 53.0f32).abs() < 0.001f32
+    assert (gap - 29.5f32).abs() < 0.001f32
+    assert (cx - 86.0f32).abs() < 0.001f32
+    let pause_right = tinyasr_blood.model.CONTENT_PAD + tinyasr_blood.model.PAUSE_W
+    let bars_left = cx - span * 0.5f32
+    let bars_right = cx + span * 0.5f32
+    let right_w = tinyasr_blood.model.LANG_W + tinyasr_blood.model.LANG_GAP + tinyasr_blood.model.CLOSE_W
+    let langs_left = panel_w - tinyasr_blood.model.CONTENT_PAD - right_w
+    assert ((bars_left - pause_right) - (langs_left - bars_right)).abs() < 0.001f32
+}
+
+test "compact pill morph stays centered and reveals clipped control slots" {
+    assert (tinyasr_blood.model.full_panel_w() - 216.0f32).abs() < 0.001f32
+    assert (tinyasr_blood.model.panel_width(0.0f32) - tinyasr_blood.model.COMPACT_W).abs() < 0.001f32
+    assert (tinyasr_blood.model.panel_width(1.0f32) - tinyasr_blood.model.full_panel_w()).abs() < 0.001f32
+    assert (tinyasr_blood.model.panel_height(0.0f32) - tinyasr_blood.model.COMPACT_H).abs() < 0.001f32
+    assert (tinyasr_blood.model.panel_height(1.0f32) - tinyasr_blood.model.EXPANDED_H).abs() < 0.001f32
+    assert (tinyasr_blood.model.reveal_voice_center_x(0.0f32) - tinyasr_blood.model.COMPACT_W * 0.5f32).abs() < 0.001f32
+    assert (tinyasr_blood.model.reveal_voice_center_x(1.0f32) - tinyasr_blood.model.voice_center_x(tinyasr_blood.model.full_panel_w())).abs() < 0.001f32
+    assert tinyasr_blood.model.reveal_pause_slot_w(0.0f32) == 0.0f32
+    assert tinyasr_blood.model.reveal_right_slot_w(0.0f32) == 0.0f32
+    assert (tinyasr_blood.model.reveal_pause_slot_w(1.0f32) - tinyasr_blood.model.PAUSE_W).abs() < 0.001f32
+    assert (tinyasr_blood.model.reveal_right_slot_w(1.0f32) - tinyasr_blood.model.right_span()).abs() < 0.001f32
+    assert tinyasr_blood.model.pause_opacity(0.0f32) == 0.0f32
+    assert tinyasr_blood.model.lang_opacity(0.0f32) == 0.0f32
+    assert tinyasr_blood.model.close_opacity(0.0f32) == 0.0f32
+    assert tinyasr_blood.model.pause_opacity(1.0f32) == 1.0f32
+    assert tinyasr_blood.model.lang_opacity(1.0f32) == 1.0f32
+    assert tinyasr_blood.model.close_opacity(1.0f32) == 1.0f32
+    // At any reveal the pause slot, both symmetric gaps, bars and right slot
+    // exactly fill the padded panel width.
+    for i in 0..11u64 {
+        let r = i.to_f32() * 0.1f32
+        let inner = tinyasr_blood.model.panel_width(r) - tinyasr_blood.model.reveal_pad_x(r) * 2.0f32
+        let content = tinyasr_blood.model.reveal_pause_slot_w(r)
+            + tinyasr_blood.model.reveal_gap(r) * 2.0f32
+            + tinyasr_blood.model.bars_span()
+            + tinyasr_blood.model.reveal_right_slot_w(r)
+        assert (inner - content).abs() < 0.001f32
+    }
+}
+
+test "visible bars cap at five and caption keeps the partial tail" {
+    assert tinyasr_blood.model.visible_bar_count(0u64) == 0u64
+    assert tinyasr_blood.model.visible_bar_count(4u64) == 4u64
+    assert tinyasr_blood.model.visible_bar_count(5u64) == 5u64
+    assert tinyasr_blood.model.visible_bar_count(28u64) == 5u64
+    assert tinyasr_blood.model.MAX_BARS == 5u64
+    assert tinyasr_blood.model.caption("ciao") == "ciao"
+    let long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+    let shown = tinyasr_blood.model.caption(long)
+    assert shown.len() <= tinyasr_blood.model.MAX_CAPTION
+    assert shown != long
+}
+
+test "live caption composition joins committed tail and partial text" {
+    assert tinyasr_blood.model.compose_live("", "hola") == "hola"
+    assert tinyasr_blood.model.compose_live("hello world", "") == "hello world"
+    assert tinyasr_blood.model.compose_live("hello", "world") == "hello world"
+    assert tinyasr_blood.model.compose_live("hello ", "world") == "hello world"
+    let long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda"
+    let capped = tinyasr_blood.model.compose_live(long, "tail")
+    assert capped.len() <= tinyasr_blood.model.MAX_COMMITTED + tinyasr_blood.model.MAX_PARTIAL + 1u64
+    assert capped.ends_with("tail")
+}
+
+test "committed delta tracks append and ignores rewrites" {
+    assert tinyasr_blood.model.committed_delta("", "hello") == "hello"
+    assert tinyasr_blood.model.committed_delta("hello", "hello world") == " world"
+    assert tinyasr_blood.model.committed_delta("hello", "hello") == ""
+    assert tinyasr_blood.model.committed_delta("hello", "help") == ""
+    assert tinyasr_blood.model.committed_delta("hello there", "hello") == ""
+}
+
+test "append_joined keeps single spacing and preserves user text" {
+    assert tinyasr_blood.model.append_joined("", " world") == "world"
+    assert tinyasr_blood.model.append_joined("note ", "more") == "note more"
+    assert tinyasr_blood.model.append_joined("note", " new words") == "note new words"
+    assert tinyasr_blood.model.append_joined("note", "more") == "note more"
+    assert tinyasr_blood.model.append_joined("note", "") == "note"
+}
+
+test "bar height respects floor, active level and cap" {
+    let min = tinyasr_blood.model.BAR_MIN_H
+    assert tinyasr_blood.model.bar_height(0.0f32, 0.0f32) == min
+    let mid = tinyasr_blood.model.bar_height(1.0f32, 0.0f32)
+    assert mid == tinyasr_blood.model.BAR_MAX_H
+    let half = tinyasr_blood.model.bar_height(0.5f32, 0.0f32)
+    assert half > min && half < mid
+    let quiet = tinyasr_blood.model.bar_height(0.0f32, 1.0f32)
+    assert quiet > min
+    assert tinyasr_blood.model.bar_height(0.0f32, 5.0f32) < 10.0f32
+}
+
+test "peaks jump up and decay smoothly" {
+    assert tinyasr_blood.model.next_peak(0.0f32, 0.8f32) == 0.8f32
+    let stepped = tinyasr_blood.model.next_peak(0.8f32, 0.1f32)
+    assert stepped < 0.8f32
+    assert stepped > 0.1f32
+    let p = 0.8f32
+    for _ in 0..40 {
+        p = tinyasr_blood.model.next_peak(p, 0.0f32)
+    }
+    assert p == 0.0f32
+}
+
+test "idle wave and live pulse stay in range" {
+    for i in 0..28u64 {
+        let w = tinyasr_blood.model.idle_wave(7u64, i)
+        assert w >= 0.0f32 && w <= 1.0f32
+    }
+    assert tinyasr_blood.model.pulse_alpha(3u64, true) == 1.0f32
+    for k in 0..20u64 {
+        let a = tinyasr_blood.model.pulse_alpha(k, false)
+        assert a >= 0.0f32 && a <= 1.0f32
+    }
+}
+
+test "bar energy combines band, level and idle wave" {
+    let silent = tinyasr_blood.model.bar_energy(false, 1.0f32, 1.0f32, 1.0f32)
+    assert silent == 0.36f32
+    let spoken = tinyasr_blood.model.bar_energy(true, 0.5f32, 0.8f32, 1.0f32)
+    assert spoken > 0.7f32 && spoken < 1.0f32
+    let clamped = tinyasr_blood.model.bar_energy(true, 4.0f32, 4.0f32, 4.0f32)
+    assert clamped == 1.0f32
+    for i in 0..5u64 {
+        let e = tinyasr_blood.model.display_energy(true, 0.4f32, 0.6f32, 9u64, i)
+        assert e >= 0.0f32 && e <= 1.0f32
+    }
+}
+
+test "smooth bar attacks quickly and releases gently" {
+    let up = tinyasr_blood.model.smooth_bar(0.0f32, 1.0f32)
+    let down = tinyasr_blood.model.smooth_bar(1.0f32, 0.0f32)
+    assert up > 0.5f32 && up < 1.0f32
+    assert down > 0.7f32 && down < 1.0f32
+    assert up > 1.0f32 - down
+    assert tinyasr_blood.model.smooth_bar(0.5f32, 0.5f32) == 0.5f32
+    assert tinyasr_blood.model.smooth_bar(-1.0f32, 5.0f32) == tinyasr_blood.model.smooth_bar(0.0f32, 1.0f32)
+}
+
+test "theme slugs serialize and parse case-insensitively" {
+    assert tinyasr_blood.theme.slug(.Crimson) == "crimson"
+    assert tinyasr_blood.theme.serialize(.Synthwave) == "synthwave"
+    assert tinyasr_blood.theme.parse("acid") is tinyasr_blood.theme.Theme.Acid
+    assert tinyasr_blood.theme.parse(" ICE ") is tinyasr_blood.theme.Theme.Ice
+    match tinyasr_blood.theme.from_slug("Amber") {
+        .Some { value } => assert value is tinyasr_blood.theme.Theme.Amber
+        .None => assert false
+    }
+    assert tinyasr_blood.theme.from_slug("unknown") is .None
+    assert tinyasr_blood.theme.parse("unknown") is tinyasr_blood.theme.Theme.Crimson
+    for t in [tinyasr_blood.theme.Theme.Crimson, tinyasr_blood.theme.Theme.Synthwave, tinyasr_blood.theme.Theme.Acid, tinyasr_blood.theme.Theme.Ice, tinyasr_blood.theme.Theme.Amber] {
+        let round = tinyasr_blood.theme.parse(tinyasr_blood.theme.serialize(t))
+        assert round == t
+    }
+}
+
+test "model names are normalized and paths and sizes are formatted" {
+    assert tinyasr_blood.model.normalize_model(" EN-ES-IT-PT.TZF.GZ ") == "en-es-it-pt.tzf.gz"
+    assert tinyasr_blood.model.normalize_model("ja_JP.tzf.gz") == "ja_jp.tzf.gz"
+    assert tinyasr_blood.model.normalize_model("") == ""
+    assert tinyasr_blood.model.normalize_model("../evil.tzf.gz") == ""
+    assert tinyasr_blood.model.normalize_model(".hidden.tzf.gz") == ""
+    assert tinyasr_blood.model.normalize_model("bad name.tzf.gz") == ""
+    assert tinyasr_blood.model.normalize_model("model.bin") == ""
+    assert tinyasr_blood.model.normalize_model("a..b.tzf.gz") == ""
+    assert tinyasr_blood.model.format_size(512u64) == "512 B"
+    assert tinyasr_blood.model.format_size(2048u64) == "2 KB"
+    assert tinyasr_blood.model.format_size(31_457_280u64) == "30 MB"
+    assert tinyasr_blood.model.progress_percent(0u64, 100u64) == 0u32
+    assert tinyasr_blood.model.progress_percent(25u64, 100u64) == 25u32
+    assert tinyasr_blood.model.progress_percent(100u64, 100u64) == 100u32
+    assert tinyasr_blood.model.progress_percent(150u64, 100u64) == 100u32
+    assert tinyasr_blood.model.progress_percent(5u64, 0u64) == 0u32
+}
+
+test "window height grows for the model menu and resets when closed" {
+    assert tinyasr_blood.model.WINDOW_H == 64.0f32
+    assert tinyasr_blood.model.WINDOW_W == 224.0f32
+    assert tinyasr_blood.model.window_height(false) == tinyasr_blood.model.WINDOW_H
+    assert tinyasr_blood.model.window_height(true) == tinyasr_blood.model.WINDOW_H + tinyasr_blood.model.MODEL_MENU_H
+    assert tinyasr_blood.model.DEFAULT_MODEL == "en-es-it-pt.tzf.gz"
+    assert tinyasr_blood.model.CATALOG_READY == 2i32
+    assert tinyasr_blood.model.DOWNLOAD_DONE == 2i32
+}

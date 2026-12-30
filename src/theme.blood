@@ -1,0 +1,154 @@
+namespace tinyasr_blood.theme
+
+/// Selectable cyberpunk color schemes for the overlay.
+@derive(Copy, Eq, Show)
+pub enum Theme {
+    Crimson
+    Synthwave
+    Acid
+    Ice
+    Amber
+}
+
+/// Resolved colors of one theme. All fields are `Copy`.
+@derive(Copy)
+pub struct Palette {
+    pub accent: ui.Color
+    pub hot: ui.Color
+    pub secondary: ui.Color
+    pub bg_top: ui.Color
+    pub bg_bottom: ui.Color
+    pub text: ui.Color
+    pub muted: ui.Color
+    pub border: ui.Color
+    pub surface: ui.Color
+    pub track: ui.Color
+}
+
+pub fn next(theme: Theme) -> Theme {
+    match theme {
+        .Crimson => .Synthwave
+        .Synthwave => .Acid
+        .Acid => .Ice
+        .Ice => .Amber
+        .Amber => .Crimson
+    }
+}
+
+pub fn label(theme: Theme) -> str {
+    match theme {
+        .Crimson => "CRIMSON"
+        .Synthwave => "SYNTHWAVE"
+        .Acid => "ACID"
+        .Ice => "ICE"
+        .Amber => "AMBER"
+    }
+}
+
+/// Lowercase configuration slug for a theme.
+pub fn slug(theme: Theme) -> str {
+    match theme {
+        .Crimson => "crimson"
+        .Synthwave => "synthwave"
+        .Acid => "acid"
+        .Ice => "ice"
+        .Amber => "amber"
+    }
+}
+
+/// Serializes a theme as its lowercase configuration value.
+pub fn serialize(theme: Theme) -> str {
+    slug(theme)
+}
+
+pub fn from_slug(raw: str) -> Option<Theme> {
+    let value = raw.trim()
+    if std.text.eq_ignore_ascii_case(value, "crimson") {
+        return Option<Theme>.Some(.Crimson)
+    }
+    if std.text.eq_ignore_ascii_case(value, "synthwave") {
+        return Option<Theme>.Some(.Synthwave)
+    }
+    if std.text.eq_ignore_ascii_case(value, "acid") {
+        return Option<Theme>.Some(.Acid)
+    }
+    if std.text.eq_ignore_ascii_case(value, "ice") {
+        return Option<Theme>.Some(.Ice)
+    }
+    if std.text.eq_ignore_ascii_case(value, "amber") {
+        return Option<Theme>.Some(.Amber)
+    }
+    Option<Theme>.None
+}
+
+pub fn parse(raw: str) -> Theme {
+    match from_slug(raw) {
+        .Some(theme) => theme
+        .None => .Crimson
+    }
+}
+
+pub fn palette(theme: Theme) -> Palette {
+    match theme {
+        .Crimson => Palette {
+            accent: ui.Color.srgb(255u8, 40u8, 72u8, 1.0f32)
+            hot: ui.Color.srgb(255u8, 112u8, 128u8, 1.0f32)
+            secondary: ui.Color.srgb(255u8, 190u8, 198u8, 1.0f32)
+            bg_top: ui.Color.srgb(18u8, 8u8, 13u8, 0.78f32)
+            bg_bottom: ui.Color.srgb(6u8, 4u8, 8u8, 0.86f32)
+            text: ui.Color.srgb(250u8, 242u8, 244u8, 1.0f32)
+            muted: ui.Color.srgb(166u8, 134u8, 142u8, 1.0f32)
+            border: ui.Color.srgb(255u8, 40u8, 72u8, 0.78f32)
+            surface: ui.Color.srgb(255u8, 40u8, 72u8, 0.18f32)
+            track: ui.Color.srgb(255u8, 40u8, 72u8, 0.10f32)
+        }
+        .Synthwave => Palette {
+            accent: ui.Color.srgb(255u8, 43u8, 214u8, 1.0f32)
+            hot: ui.Color.srgb(255u8, 122u8, 232u8, 1.0f32)
+            secondary: ui.Color.srgb(0u8, 229u8, 255u8, 1.0f32)
+            bg_top: ui.Color.srgb(22u8, 8u8, 40u8, 0.78f32)
+            bg_bottom: ui.Color.srgb(8u8, 4u8, 18u8, 0.86f32)
+            text: ui.Color.srgb(246u8, 238u8, 255u8, 1.0f32)
+            muted: ui.Color.srgb(162u8, 138u8, 198u8, 1.0f32)
+            border: ui.Color.srgb(255u8, 43u8, 214u8, 0.78f32)
+            surface: ui.Color.srgb(255u8, 43u8, 214u8, 0.18f32)
+            track: ui.Color.srgb(0u8, 229u8, 255u8, 0.10f32)
+        }
+        .Acid => Palette {
+            accent: ui.Color.srgb(182u8, 255u8, 26u8, 1.0f32)
+            hot: ui.Color.srgb(231u8, 255u8, 116u8, 1.0f32)
+            secondary: ui.Color.srgb(26u8, 255u8, 213u8, 1.0f32)
+            bg_top: ui.Color.srgb(8u8, 18u8, 10u8, 0.78f32)
+            bg_bottom: ui.Color.srgb(4u8, 8u8, 5u8, 0.86f32)
+            text: ui.Color.srgb(240u8, 252u8, 232u8, 1.0f32)
+            muted: ui.Color.srgb(126u8, 168u8, 126u8, 1.0f32)
+            border: ui.Color.srgb(182u8, 255u8, 26u8, 0.75f32)
+            surface: ui.Color.srgb(182u8, 255u8, 26u8, 0.16f32)
+            track: ui.Color.srgb(26u8, 255u8, 213u8, 0.09f32)
+        }
+        .Ice => Palette {
+            accent: ui.Color.srgb(98u8, 217u8, 255u8, 1.0f32)
+            hot: ui.Color.srgb(190u8, 241u8, 255u8, 1.0f32)
+            secondary: ui.Color.srgb(124u8, 140u8, 255u8, 1.0f32)
+            bg_top: ui.Color.srgb(7u8, 13u8, 24u8, 0.78f32)
+            bg_bottom: ui.Color.srgb(3u8, 6u8, 12u8, 0.86f32)
+            text: ui.Color.srgb(236u8, 247u8, 255u8, 1.0f32)
+            muted: ui.Color.srgb(128u8, 156u8, 184u8, 1.0f32)
+            border: ui.Color.srgb(98u8, 217u8, 255u8, 0.75f32)
+            surface: ui.Color.srgb(98u8, 217u8, 255u8, 0.16f32)
+            track: ui.Color.srgb(124u8, 140u8, 255u8, 0.10f32)
+        }
+        .Amber => Palette {
+            accent: ui.Color.srgb(255u8, 176u8, 32u8, 1.0f32)
+            hot: ui.Color.srgb(255u8, 214u8, 112u8, 1.0f32)
+            secondary: ui.Color.srgb(255u8, 122u8, 24u8, 1.0f32)
+            bg_top: ui.Color.srgb(22u8, 12u8, 5u8, 0.78f32)
+            bg_bottom: ui.Color.srgb(8u8, 5u8, 2u8, 0.86f32)
+            text: ui.Color.srgb(255u8, 244u8, 226u8, 1.0f32)
+            muted: ui.Color.srgb(176u8, 144u8, 108u8, 1.0f32)
+            border: ui.Color.srgb(255u8, 176u8, 32u8, 0.78f32)
+            surface: ui.Color.srgb(255u8, 176u8, 32u8, 0.16f32)
+            track: ui.Color.srgb(255u8, 122u8, 24u8, 0.10f32)
+        }
+    }
+}

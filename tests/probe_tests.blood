@@ -1,0 +1,52 @@
+namespace tinyasr_blood.probe_tests
+
+priv enum ProbeMsg {
+    Changed { change: ui.FieldChange }
+    FocusChanged { focused: bool }
+}
+
+priv struct ProbeState {
+    field: ui.TextField = ui.TextField {}
+    focused: bool = false
+    events: u64 = 0u64
+}
+
+priv fn probe_draw(state: ProbeState, mut v: ui.View<ProbeMsg>) {
+    v.col("root", ui.Box.fill()) { mut v =>
+        let spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 36.0 } }
+        v.text_field("tr", "Transcript", state.field, spec) { move change =>
+            .Changed { change: move change }
+        }
+        v.on_input_masked(ui.InputMask.focus_change(), |move ev| {
+            match ev.kind {
+                .Focus => .Send(.FocusChanged { focused: true })
+                .Blur => .Send(.FocusChanged { focused: false })
+                _ => .Pass
+            }
+        })
+    }
+}
+
+priv fn probe_on(mut state: ProbeState, move msg: ProbeMsg, move cmds: ui.Cmds<ProbeMsg>) -> ui.Cmds<ProbeMsg> {
+    match move msg {
+        .Changed { change } => { let _ = state.field.apply_change(change) }
+        .FocusChanged { focused } => { state.focused = focused; state.events = state.events + 1u64 }
+    }
+    cmds
+}
+
+test "probe on_input focus on field node" {
+    let scene = ui.Scene.open<ProbeMsg>(64u64, 300.0, 100.0)
+    let sh = ui.Window.headless(.Dark)
+    let state = ProbeState {}
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, probe_draw)
+    let id = ui.key("root").child("tr")
+    scene.input_with(mut state, ui.Input.Focus { id }, probe_draw, probe_on)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, probe_draw)
+    assert state.focused
+    assert state.events == 1u64
+    scene.input_with(mut state, ui.Input.Focus { id: ui.Id.none() }, probe_draw, probe_on)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, probe_draw)
+    assert !state.focused
+    assert state.events == 2u64
+}

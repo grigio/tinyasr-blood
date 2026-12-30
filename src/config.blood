@@ -1,0 +1,233 @@
+namespace tinyasr_blood.config
+
+const APP_DIR: str = "tinyasr-blood"
+const CONFIG_FILE: str = "config.toml"
+const MODELS_DIR: str = "models"
+
+/// User configuration values stored in `config.toml`.
+pub struct Config {
+    pub language: str = ""
+    pub theme: str = ""
+    pub model: str = ""
+}
+
+/// Configuration directory, honoring `XDG_CONFIG_HOME` and falling back to
+/// `$HOME/.config/tinyasr-blood`.
+pub fn config_dir() -> str needs { std.sys.Env } {
+    let xdg = std.sys.Env.var("XDG_CONFIG_HOME") ?? ""
+    let trimmed_xdg = xdg.trim()
+    if !trimmed_xdg.is_empty() {
+        return std.path.join(trimmed_xdg, APP_DIR)
+    }
+    let home = std.sys.Env.var("HOME") ?? ""
+    if home.is_empty() {
+        return ""
+    }
+    let base = std.path.join(home, ".config")
+    std.path.join(base, APP_DIR)
+}
+
+pub fn config_path() -> str needs { std.sys.Env } {
+    let dir = config_dir()
+    if dir.is_empty() {
+        return ""
+    }
+    std.path.join(dir, CONFIG_FILE)
+}
+
+/// Directory holding downloaded and seeded gzipped models.
+pub fn models_dir() -> str needs { std.sys.Env } {
+    let dir = config_dir()
+    if dir.is_empty() {
+        return ""
+    }
+    std.path.join(dir, MODELS_DIR)
+}
+
+priv fn quote_value(raw: str) -> str {
+    let out = std.text.with_capacity(raw.len() + 2u64)
+    out.push_byte(34u8)
+    for i in 0..raw.len() {
+        let b = raw.byte(i)
+        if b == 34u8 || b == 92u8 {
+            out.push_byte(92u8)
+            out.push_byte(b)
+        } else if b == 10u8 {
+            out.push_byte(92u8)
+            out.push_byte(110u8)
+        } else if b == 13u8 {
+            out.push_byte(92u8)
+            out.push_byte(114u8)
+        } else if b == 9u8 {
+            out.push_byte(92u8)
+            out.push_byte(116u8)
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34u8)
+    out
+}
+
+priv fn parse_quoted(raw: str, quote: u8, escapes: bool) -> str {
+    let out = std.text.with_capacity(raw.len())
+    let i: u64 = 1u64
+    while i < raw.len() {
+        let b = raw.byte(i)
+        if b == quote {
+            return out
+        }
+        if escapes && b == 92u8 && i + 1u64 < raw.len() {
+            let next = raw.byte(i + 1u64)
+            if next == 110u8 {
+                out.push_byte(10u8)
+            } else if next == 114u8 {
+                out.push_byte(13u8)
+            } else if next == 116u8 {
+                out.push_byte(9u8)
+            } else {
+                out.push_byte(next)
+            }
+            i = i + 2u64
+        } else {
+            out.push_byte(b)
+            i = i + 1u64
+        }
+    }
+    out
+}
+
+priv fn parse_value(raw: str) -> str {
+    let v = raw.trim()
+    if v.is_empty() {
+        return ""
+    }
+    let first = v.byte(0u64)
+    if first == 34u8 {
+        return parse_quoted(v, 34u8, true)
+    }
+    if first == 39u8 {
+        return parse_quoted(v, 39u8, false)
+    }
+    // Bare value: stop at a trailing comment or whitespace.
+    let end: u64 = v.len()
+    let i: u64 = 0u64
+    while i < v.len() {
+        let b = v.byte(i)
+        if b == 35u8 || b == 32u8 || b == 9u8 {
+            end = i
+            break
+        }
+        i = i + 1u64
+    }
+    v[0..end].clone()
+}
+
+priv fn parse_toml(raw: str) -> Config {
+    let cfg = Config {}
+    for line in raw.lines() {
+        let text = line.trim()
+        if text.is_empty() || text.starts_with("#") {
+            continue
+        }
+        let eq = text.find("=") ?? 0u64
+        if eq == 0u64 || eq >= text.len {
+            continue
+        }
+        let key = text[0..eq].trim()
+        let val = parse_value(text[eq + 1u64..text.len()])
+        if key == "language" {
+            cfg.language = val
+        } else if key == "theme" {
+            cfg.theme = val
+        } else if key == "model" {
+            cfg.model = val
+        }
+    }
+    cfg
+}
+
+/// Reads `config.toml`, returning empty fields when it is missing or unreadable.
+pub fn load() -> Config needs { std.sys.Fs, std.sys.Env } {
+    let path = config_path()
+    if path.is_empty() {
+        return Config {}
+    }
+    let raw: str = try {
+        std.sys.Fs.read_text(path)?
+    } catch {
+        std.sys.IoError { .. } => ""
+        std.Malformed { .. } => ""
+    }
+    if raw.is_empty() {
+        return Config {}
+    }
+    parse_toml(raw)
+}
+
+/// Atomically writes `config.toml`, ignoring filesystem failures so the overlay
+/// stays usable when the config directory cannot be written.
+pub fn save(cfg: Config) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let path = config_path()
+    if dir.is_empty() || path.is_empty() {
+        return
+    }
+    let out = std.text.with_capacity(160u64)
+    if !cfg.language.is_empty() {
+        out.push("language = ")
+        out.push(quote_value(cfg.language))
+        out.push("\n")
+    }
+    if !cfg.theme.is_empty() {
+        out.push("theme = ")
+        out.push(quote_value(cfg.theme))
+        out.push("\n")
+    }
+    if !cfg.model.is_empty() {
+        out.push("model = ")
+        out.push(quote_value(cfg.model))
+        out.push("\n")
+    }
+    let ok: bool = try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write_atomic(path, out)?
+        true
+    } catch {
+        std.sys.IoError { .. } => false
+    }
+    let _ = ok
+}
+
+/// Reads the saved language code from `config.toml`, returning an empty string
+/// when nothing is stored.
+pub fn load_lang() -> str needs { std.sys.Fs, std.sys.Env } {
+    load().language
+}
+
+/// Persists the latest language code while preserving theme and model fields.
+pub fn save_lang(lang: str) needs { std.sys.Fs, std.sys.Env } {
+    let cfg = load()
+    cfg.language = lang.trim().clone()
+    save(cfg)
+}
+
+pub fn load_theme() -> str needs { std.sys.Fs, std.sys.Env } {
+    load().theme.trim().clone()
+}
+
+pub fn save_theme(theme: str) needs { std.sys.Fs, std.sys.Env } {
+    let cfg = load()
+    cfg.theme = theme.trim().clone()
+    save(cfg)
+}
+
+pub fn load_model() -> str needs { std.sys.Fs, std.sys.Env } {
+    load().model.trim().clone()
+}
+
+pub fn save_model(model: str) needs { std.sys.Fs, std.sys.Env } {
+    let cfg = load()
+    cfg.model = model.trim().clone()
+    save(cfg)
+}
