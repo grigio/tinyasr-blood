@@ -47,36 +47,8 @@ jobs:
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
           chmod 0440 /etc/sudoers.d/builder
 
-      # wgpu-native is in the AUR. In CI install the official prebuilt v29
-      # release as a small local pacman package named wgpu-native so makepkg's
-      # dependency check and the built package's runtime dependencies match.
-      - name: Install wgpu-native
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/wgpu-native-pkg
-          cat > /tmp/wgpu-native-pkg/PKGBUILD <<'PKGBUILD'
-          pkgname=wgpu-native
-          pkgver=29.0.1.1
-          pkgrel=1
-          pkgdesc='Native WebGPU implementation (prebuilt release for CI)'
-          arch=('x86_64')
-          url='https://github.com/gfx-rs/wgpu-native'
-          license=('MIT' 'Apache-2.0')
-          provides=('libwgpu_native.so' 'webgpu-headers')
-          depends=('glibc' 'libgcc' 'vulkan-icd-loader' 'vulkan-driver')
-          options=('!strip')
-          source=("wgpu-linux-x86_64-release.zip::${url}/releases/download/v${pkgver}/wgpu-linux-x86_64-release.zip")
-          sha256sums=('95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a')
-          package() {
-            install -Dm755 lib/libwgpu_native.so "$pkgdir/usr/lib/libwgpu_native.so"
-            install -Dm644 include/webgpu/webgpu.h include/webgpu/wgpu.h \
-              -t "$pkgdir/usr/include/webgpu"
-          }
-          PKGBUILD
-          chown -R builder:builder /tmp/wgpu-native-pkg
-          runuser -u builder -- env HOME=/home/builder PATH=/usr/local/bin:/usr/bin:/bin \
-            bash -c 'cd /tmp/wgpu-native-pkg && makepkg --noconfirm'
-          pacman -U --noconfirm /tmp/wgpu-native-pkg/wgpu-native-*.pkg.tar.zst
+      # wgpu-native is statically linked by PKGBUILD from the official
+      # prebuilt release archive, so no system wgpu-native package is needed.
 
       - name: Install Blood compiler
         run: |
@@ -136,7 +108,9 @@ jobs:
             usr/bin/tinyasr_blood \
             usr/share/doc/tinyasr-blood/README.md \
             usr/share/licenses/tinyasr-blood/LICENSE \
-            usr/share/licenses/tinyasr-blood/LICENSE.tinyasr; do
+            usr/share/licenses/tinyasr-blood/LICENSE.tinyasr \
+            usr/share/licenses/tinyasr-blood/LICENSE.wgpu-native.MIT \
+            usr/share/licenses/tinyasr-blood/LICENSE.wgpu-native.APACHE; do
             grep -qx "$path" /tmp/pkglist.txt || {
               echo "package is missing $path" >&2
               exit 1
@@ -146,6 +120,10 @@ jobs:
           test -x /usr/bin/tinyasr_blood
           if ldd /usr/bin/tinyasr_blood | grep -q 'not found'; then
             echo 'package has unresolved shared library dependencies' >&2
+            exit 1
+          fi
+          if ldd /usr/bin/tinyasr_blood | grep -q 'libwgpu_native'; then
+            echo 'package unexpectedly links libwgpu_native dynamically' >&2
             exit 1
           fi
           pacman -Qi tinyasr-blood | sed -n '1,40p'
@@ -178,9 +156,9 @@ jobs:
             echo 'sudo pacman -U tinyasr-blood-*.pkg.tar.zst'
             echo '```'
             echo
-            echo 'Runtime dependencies are declared by the package: curl, fontconfig, freetype2, glibc, harfbuzz, json-c, libgcc, libpulse, libxcb, libxkbcommon, vulkan-icd-loader, a vulkan-driver provider, wayland, wgpu-native (AUR, >= 29) and zlib. Optional: wtype for global caret typing, and pipewire-pulse or pulseaudio for microphone capture.'
+            echo 'Runtime dependencies are declared by the package: curl, fontconfig, freetype2, glibc, harfbuzz, json-c, libgcc, libpulse, libxcb, libxkbcommon, vulkan-icd-loader, a vulkan-driver provider, wayland and zlib. wgpu-native v29 is statically linked from the official upstream release archive, so no wgpu-native package is needed. Optional: wtype for global caret typing, and pipewire-pulse or pulseaudio for microphone capture.'
             echo
-            echo 'Local build: `makepkg -f` from the repository root after installing the build dependencies (`clang`, `lld`, Blood 0.0.26).'
+            echo 'Local build: `makepkg -f` from the repository root after installing the build dependencies (`clang`, `lld`, Blood 0.0.26). The PKGBUILD downloads the pinned wgpu-native v29 archive and links it statically.'
           } > /tmp/generated-notes.md
 
           if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then

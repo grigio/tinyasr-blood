@@ -12,3 +12,12 @@
 /pkg/
 /*.pkg.tar.zst
 /*.pkg.tar.zst.sig
+
+# makepkg wgpu-native sources and extracted toolchain
+/wgpu-linux-x86_64-release.zip
+/wgpu-LICENSE.MIT
+/wgpu-LICENSE.APACHE
+/src/wgpu-linux-x86_64-release.zip
+/src/wgpu-LICENSE.MIT
+/src/wgpu-LICENSE.APACHE
+/src/.wgpu-native/

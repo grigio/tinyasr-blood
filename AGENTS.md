@@ -2,27 +2,29 @@ This is a Blood package (`package.blood` + `.blood` files).
 Run `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures, and `blood guide list` for all topics.
 Run `blood check` and `blood test` after edits (both auto-sync disk).
 
-## Project
+## Layout and boundaries
 
-tinyasr-blood is a compact Wayland speech-to-text overlay ported from dkaraush/tinyasr.
+- `main.blood` provides the host services and calls `app.run()`.
+- `src/app.blood` is the UI state machine and scene drawing. Platform, ASR, filesystem, config and model access go through the `Backend` layer: production uses `Backend.Live`, tests inject a fake.
+- `src/model.blood` and `src/theme.blood` are pure helpers: layout/morph geometry, caption and menu helpers, language and model selection, theme palettes and slug parsing. Keep side effects out of them.
+- `src/config.blood` loads and saves `language`, `theme` and `model` in `config.toml` under `$XDG_CONFIG_HOME/tinyasr-blood` or `~/.config/tinyasr-blood`. Writes are atomic, save merges with existing fields, and filesystem failures are ignored so the UI stays usable.
+- `src/sys.blood` declares the FFI service and snapshot bindings. `src/audio_shim.h` is the C ABI; `src/audio_shim.c` owns model seeding/downloads, tinyasr and tinylid sessions, PulseAudio capture, catalog/download threads, level analysis and the `wtype` output worker. Shared C state is mutex-protected; cancellation and worker flags are atomic. Keep exported symbols prefixed `tasr_`.
+- `vendor/tinyasr` is the vendored engine and C headers. `vendor/lib/libtinyasr.a` is the prebuilt static library linked via `-Lvendor/lib` in `package.blood`. Rebuild it with `scripts/build_tinyasr.sh`.
+- `tests/` covers config, pure model/theme helpers, focus probes and the app state machine.
 
-- `src/app.blood`: UI state machine, minimal drawing, language and theme cycling, model menu/download flows and global output gating. Talks to `Backend`; tests provide a fake layer, production uses `Backend.Live`.
-- `src/config.blood`: loads and saves `language`, `theme` and `model` in `config.toml` under `$XDG_CONFIG_HOME/tinyasr-blood` or `~/.config/tinyasr-blood`, with atomic writes.
-- `src/model.blood`, `src/theme.blood`: pure compact/expanded morph geometry, control opacity, layout/transcript/language/model menu helpers and theme palettes plus slug parsing.
-- `src/sys.blood`, `src/audio_shim.c`, `src/audio_shim.h`: Blood FFI bindings and native C bridge (gzip model loading and downloads into the config models directory, tinyasr plus tinylid for AUTO, PulseAudio capture, spectrum bars, `wtype` output queue, Hugging Face model catalog and background model downloads via libcurl and json-c).
-- `vendor/tinyasr`, `vendor/lib/libtinyasr.a`: vendored engine and prebuilt C API static library. Rebuild with `scripts/build_tinyasr.sh`.
-- Models are stored only under `$XDG_CONFIG_HOME/tinyasr-blood/models` or `~/.config/tinyasr-blood/models`; default models (`en-es-it-pt.tzf.gz`, `silero_vad.onnx.gz`, `tinylid.bin.gz`) are downloaded from Hugging Face on first start and menu downloads go there too.
-- `tests/`: config, model/theme tests, focus probe, and app tests using a fake `Backend`.
-- `package.blood`: depends on `ui` and `motion`; hover reveal uses `motion.MORPH`. Hidden controls have zero opacity and no hit target, so tests must hover the panel before clicking them; animation tests need a `.Full` scene and explicit ticks.
+## Invariants to preserve
 
-## Build and use
+- Models live only in the config `models/` directory. Missing defaults are downloaded and gzipped packs are loaded from there. Menu catalog entries are ASR `.tzf.gz` files; downloads stream to a temporary part file and rename into place atomically. Switching to a model that lacks the current language falls back to a supported language, preferring `en`.
+- `AUTO` detects one model language per utterance with tinylid after enough speech, creates a fresh tinyasr session, replays the buffered audio and starts a new detection after a pause. Word-level code-switching in one continuous phrase is not supported.
+- The caption shows only unconfirmed partial text. On a commit event the partial is cleared immediately and only new committed chunks are forwarded; full-session replacement events are not replayed.
+- Global output runs `wtype -- <text>` per committed chunk on a dedicated worker. Leading spaces are trimmed and a trailing separating space is added because Chromium on COSMIC drops leading spaces across fresh `wtype` invocations. Partial text is never sent. Output is gated while the overlay has keyboard focus and while paused; pausing or switching language/model drops the queue and terminates any in-flight child.
+- Hidden controls have zero opacity and are not hit-testable. Tests must hover the panel before clicking them; animation tests need a `.Full` scene and explicit ticks. Hover reveal uses `motion.MORPH`.
 
-Run `blood build`, then `./tinyasr_blood`. Native dependencies include `libpulse`, `zlib`, `libcurl` and `json-c`.
+## Build, package and release
 
-The overlay is a fixed 224 x 64 translucent layer surface whose 48 pt stage centers a 78 x 34 compact glass pill at rest with at most five animated voice bars and no visible buttons, above a 16 pt caption strip. Hovering the pill springs the panel open to 216 x 44 and fades in edge-anchored controls ordered left to right: a pause button (`||` icon, `▶` when paused), the centered voice stage, one low-key language button that cycles `EN`/`ES`/`IT`/`PT`/`AUTO` on click and an `x` close button that stops the backend and quits. Leaving the panel collapses it back to the compact pill, and hidden controls have zero opacity and are not hit-testable. Single-clicking the language button cycles languages; right-clicking cycles the accent theme; double-clicking toggles a model menu inserted above the stage and grows the surface to 224 x 244. The menu lists catalog models from `https://huggingface.co/TelegramMessenger/TinyASR/tree/main/models`, shows installed/active/download state, downloads missing packs into `$XDG_CONFIG_HOME/tinyasr-blood/models` or `~/.config/tinyasr-blood/models`, supports cancel/retry and scroll, closes with its `x` button, and has a theme button. Selecting an installed model restarts the session with it, saves it in `config.toml`, and switches to a supported language when the current one is not in the model. The pause button suspends recognition, clears unconfirmed speech and gates global typing until resumed. Language, theme and model are loaded from and saved to `config.toml`; switching language or model restarts the session and clears the unconfirmed caption. In `AUTO`, tinylid picks one model language per utterance after enough speech and tinyasr restarts at pauses; word-level code-switching within one continuous phrase is not supported. Errors and a missing `wtype` appear in the caption line.
-
-The caption shows only unconfirmed partial speech. Once speech is confirmed it is cleared from the overlay immediately and forwarded to global caret typing.
-
-Global caret typing runs `wtype` from `PATH` for committed chunks only, never partials. Each chunk is sent with a trailing separating space (leading spaces trimmed) so Chromium on COSMIC preserves word spaces across invocations. It pauses and drops queued/in-flight output whenever the overlay surface holds keyboard focus.
+- `blood build` produces `./tinyasr_blood`. The C shim links tinyasr, PulseAudio, zlib, libcurl and json-c through `package.blood` FFI config. `PKGBUILD` is the source of truth for the full Arch runtime, build and optional dependency list.
+- `PKGBUILD` builds the current checkout with `blood` from `PATH`. The tracked `src/` directory collides with makepkg's default `$srcdir`, so never run `makepkg -c` at the repository root unless `BUILDDIR` points elsewhere. `pkgver` comes from the nearest `v*` tag (or `package.blood` without git history); `pkgrel` is 1 at a tag and increases for `PKGBUILD` commits after it. See the `PKGBUILD` header for overrides.
+- `wgpu-native` is AUR-only. `PKGBUILD` downloads the pinned official prebuilt v29 release archive, stages a private Clang wrapper under `$srcdir/.wgpu-native/toolchain`, and statically links `libwgpu_native.a` via `BLOOD_CC` and `-Wl,--allow-multiple-definition` (both `libtinyasr.a` and `libwgpu_native.a` define `rust_eh_personality`). The package has no wgpu-native runtime dependency. The release workflow installs the pinned Blood compiler with the official installer. Keep the compiler version in the workflow and the wgpu-native version and checksums in `PKGBUILD`, not in docs.
+- Releases: bump `package.blood` to the tag version, commit, create an annotated tag `vX.Y.Z`, and push the branch and tag. `.github/workflows/arch-package.yml` builds the package for `v*` tags and manual `workflow_dispatch`, updates the release notes with `scripts/generate-changelog.sh` using commits since the previous `v*` tag, and uploads the `.pkg.tar.zst` asset. When editing an existing release body, preserve the text before the `<!-- release-notes -->` marker.
 
 Do not use em dashes anywhere in code, comments, strings, docs or output.

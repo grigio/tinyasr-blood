@@ -2,8 +2,12 @@
 #
 # Arch Linux package for tinyasr-blood. It builds the current checkout with the
 # Blood compiler and packages the overlay binary, README and license files.
-# Nothing is downloaded by the PKGBUILD itself; Blood fetches its pinned Blood
-# packages on the first build if they are not already in the compiler cache.
+# Blood fetches its pinned Blood packages on the first build if they are not
+# already in the compiler cache.
+#
+# The official wgpu-native v29 release archive is downloaded as a source and
+# its static library is linked into the binary with a private Clang wrapper.
+# No wgpu-native package is needed at build or run time.
 #
 # Local build from the repository root:
 #   makepkg -f
@@ -49,9 +53,10 @@ url='https://github.com/grigio/tinyasr-blood'
 license=('MIT' 'Apache-2.0')
 options=('!strip' '!debug')
 
+_wgpu_native_version=29.0.1.1
+
 # Runtime libraries linked by the Blood binary and the C audio/ASR shim, plus
-# the Vulkan stack used by wgpu-native. wgpu-native is packaged in the AUR and
-# provides libwgpu_native.so and the WebGPU headers needed at build time.
+# the Vulkan stack used by the statically linked wgpu-native renderer.
 depends=(
   'curl'              # libcurl.so.4: Hugging Face catalog and model downloads
   'fontconfig'        # libfontconfig.so.1: UI font lookup
@@ -66,7 +71,6 @@ depends=(
   'vulkan-driver'     # Vulkan ICD used by wgpu-native (mesa/intel/radeon/nvidia)
   'vulkan-icd-loader' # libvulkan.so.1: Vulkan loader used by wgpu-native
   'wayland'           # libwayland-client.so.0: layer-shell overlay surface
-  'wgpu-native>=29'   # libwgpu_native.so: Blood UI GPU renderer (AUR)
   'zlib'              # libz.so.1: gzipped TinyASR model files
 )
 makedepends=(
@@ -79,10 +83,48 @@ optdepends=(
   'pulseaudio: PulseAudio sound server for microphone capture'
 )
 
-# The source tree is this checkout, so there is no source array and no network
-# download or checksum to update for every tag.
-source=()
-sha256sums=()
+source=(
+  "wgpu-linux-x86_64-release.zip::https://github.com/gfx-rs/wgpu-native/releases/download/v${_wgpu_native_version}/wgpu-linux-x86_64-release.zip"
+  "wgpu-LICENSE.MIT::https://raw.githubusercontent.com/gfx-rs/wgpu-native/v${_wgpu_native_version}/LICENSE.MIT"
+  "wgpu-LICENSE.APACHE::https://raw.githubusercontent.com/gfx-rs/wgpu-native/v${_wgpu_native_version}/LICENSE.APACHE"
+)
+sha256sums=(
+  '95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a'
+  'c7fea58d1cfe49634cd92e54fc10a9d871f4b275321a4cd8c09e449122caaeb4'
+  'a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9'
+)
+noextract=('wgpu-linux-x86_64-release.zip')
+
+# Stage wgpu-native as a private "toolchain" under $srcdir. Blood allows an
+# external package to include headers from a compiler prefix, so the wrapper
+# lives in <prefix>/bin and the headers in <prefix>/include. The linker path
+# contains only libwgpu_native.a, never the shared library, to force static
+# linking. --allow-multiple-definition resolves rust_eh_personality, which is
+# emitted by both libtinyasr.a and libwgpu_native.a.
+prepare() {
+  local stage="$srcdir/.wgpu-native"
+  local toolchain="$stage/toolchain"
+  rm -rf "$stage"
+  mkdir -p "$stage/upstream" "$toolchain/bin" "$toolchain/include" "$toolchain/lib"
+  bsdtar -xf "$srcdir/wgpu-linux-x86_64-release.zip" -C "$stage/upstream"
+  cp -r "$stage/upstream/include/webgpu" "$toolchain/include/"
+  cp "$stage/upstream/lib/libwgpu_native.a" "$toolchain/lib/"
+  cat > "$toolchain/bin/wgpu-cc" <<'EOF'
+#!/bin/sh
+prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+link=1
+for arg in "$@"; do
+  case "$arg" in
+    -c|-E|-S|-v|--version|-dumpmachine|-dumpversion|-print-*) link=0 ;;
+  esac
+done
+if [ "$link" -eq 1 ]; then
+  exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" -Wl,--allow-multiple-definition "$@"
+fi
+exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" "$@"
+EOF
+  chmod 755 "$toolchain/bin/wgpu-cc"
+}
 
 build() {
   cd "$startdir"
@@ -91,6 +133,7 @@ build() {
     echo 'Install Blood 0.0.26 from https://github.com/anomalyco/blood (or the AUR blood-lang package).' >&2
     return 1
   fi
+  export BLOOD_CC="$srcdir/.wgpu-native/toolchain/bin/wgpu-cc"
   blood build -o "$startdir/tinyasr_blood"
 }
 
@@ -100,6 +143,7 @@ check() {
     echo 'error: Blood compiler not found in PATH' >&2
     return 1
   fi
+  export BLOOD_CC="$srcdir/.wgpu-native/toolchain/bin/wgpu-cc"
   blood check
   blood test
 }
@@ -110,4 +154,8 @@ package() {
   install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "$startdir/vendor/tinyasr/LICENSE" \
     "$pkgdir/usr/share/licenses/$pkgname/LICENSE.tinyasr"
+  install -Dm644 "$srcdir/wgpu-LICENSE.MIT" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE.wgpu-native.MIT"
+  install -Dm644 "$srcdir/wgpu-LICENSE.APACHE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE.wgpu-native.APACHE"
 }
