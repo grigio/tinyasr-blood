@@ -256,6 +256,12 @@ retry, installation and model selection.
 - Model downloads require network access to Hugging Face; when the catalog or a
   download fails, the menu shows the error and offers retry.
 
+## License
+
+tinyasr-blood is released under the [MIT License](LICENSE). The vendored
+tinyasr engine in `vendor/tinyasr/` remains under its own Apache License 2.0
+(see `vendor/tinyasr/LICENSE`).
+
 ## Credits
 
 - Upstream engine and models: [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr).
