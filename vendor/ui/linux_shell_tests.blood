@@ -55,7 +55,7 @@ test "a headless LinuxShell presents a canvas, an image and a face-named run thr
 
 test "shell_linux.c names every key and modifier the wire's way, so the one decoder reads Linux and macOS alike" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         for row in [
             "case XKB_KEY_Tab: case XKB_KEY_ISO_Left_Tab: return 9;", "case XKB_KEY_Return: case XKB_KEY_KP_Enter: return 13;",
             "case XKB_KEY_Escape: return 27;", "case XKB_KEY_BackSpace: return 127;", "case XKB_KEY_space: return 32;",
@@ -79,14 +79,14 @@ test "shell_linux.c names every key and modifier the wire's way, so the one deco
 
 test "present copies strokes and images inside its call, teardown drains the GPU first, the window takes the caller's title, and no app is built in" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/window/shell.blood")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
-        let text: str = std.sys.Fs.read_text("pkg/ui/linux/text_linux.c")?
-        let h: str = std.sys.Fs.read_text("pkg/ui/linux/ui_linux.h")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/window/shell.blood")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
+        let text: str = std.sys.Fs.read_text("vendor/ui/linux/text_linux.c")?
+        let h: str = std.sys.Fs.read_text("vendor/ui/linux/ui_linux.h")?
         assert shell.contains("sh.core.fb.strokes.view_of(),\n        sh.core.fb.images.view_of(),")
         assert h.contains("const StrokeInst *strokes, uint64_t stroke_count,\n    const ImageInst *images, uint64_t image_count,\n    const ClipRect *clips, uint64_t clip_count,\n    uint64_t flags,")
         assert gpu.contains("upload_instances(g, enc, g->stroke_buf, s_src, (size_t)sn * sizeof(StrokeInst), \"strokes\")")
@@ -107,13 +107,13 @@ test "LinuxShell supports SurfaceMode with Wayland/X11 markers and fail-closed E
     assert ui.SurfaceMode.OverlayHud { start_hidden: true, ignores_mouse: true }.open_bits() == (2u64 | 128u64 | 512u64 | 1024u64)
     assert ui.SurfaceMode.Standard {}.open_bits() == 0u64
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/window/shell.blood")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
-        let h: str = std.sys.Fs.read_text("pkg/ui/linux/ui_linux.h")?
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let proto: str = std.sys.Fs.read_text("pkg/ui/linux/protocols_linux.c")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/window/shell.blood")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
+        let h: str = std.sys.Fs.read_text("vendor/ui/linux/ui_linux.h")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let proto: str = std.sys.Fs.read_text("vendor/ui/linux/protocols_linux.c")?
         assert shell.contains("fn Window.open(")
         assert h.contains(
             "!defined(UI_LINUX_HAS_WAYLAND_PROTO) && defined(UI_LINUX_HAS_SHELL)"
@@ -159,9 +159,9 @@ test "LinuxShell supports SurfaceMode with Wayland/X11 markers and fail-closed E
 
 test "the checked-in shaders_wgsl.h embeds shaders.wgsl.inc as a NUL-terminated C string, and the WGSL structs keep ui_types.h's fields in order" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let hdr: str = std.sys.Fs.read_text("pkg/ui/linux/shaders_wgsl.h")?
+        let hdr: str = std.sys.Fs.read_text("vendor/ui/linux/shaders_wgsl.h")?
         assert hdr.contains("static const char ui_shaders_wgsl[] = {\n#embed \"shaders.wgsl.inc\" suffix(,)\n    0\n};")
-        let wgsl: str = std.sys.Fs.read_text("pkg/ui/linux/shaders.wgsl.inc")?
+        let wgsl: str = std.sys.Fs.read_text("vendor/ui/linux/shaders.wgsl.inc")?
         let c: str = ui.engine.abi_c_header()
         assert c.contains("typedef struct QuadInst {\n    blood_f32x4 rect;\n    blood_f32x4 clip;\n    uint32_t kind;\n    uint32_t flags;\n    blood_f16x4 radii;\n    blood_f16x4 border;\n    blood_f16x4 fill;\n    blood_f16x4 second_ink;\n    blood_f16x4 shadow;\n}")
         assert wgsl.contains("struct QuadInst {\n    rect: vec4<f32>,\n    clip: vec4<f32>,\n    kind: u32,\n    flags: u32,\n    radii: vec2<u32>,\n    border: vec2<u32>,\n    fill: vec2<u32>,\n    second_ink: vec2<u32>,\n    shadow: vec2<u32>,\n}")
@@ -319,8 +319,8 @@ priv fn wgpu_link_flags() -> Option<Vec<str>>
 /// Every C file of the Linux host, the smoke driver and the generated Wayland protocol code.
 priv fn linux_c() -> Vec<str> {
     [
-        "pkg/ui/linux/shell_linux.c", "pkg/ui/linux/wgpu_linux.c", "pkg/ui/linux/text_linux.c", "pkg/ui/linux/a11y_linux.c", "pkg/ui/linux/smoke_linux.c",
-        "pkg/ui/linux/protocols_linux.c",
+        "vendor/ui/linux/shell_linux.c", "vendor/ui/linux/wgpu_linux.c", "vendor/ui/linux/text_linux.c", "vendor/ui/linux/a11y_linux.c", "vendor/ui/linux/smoke_linux.c",
+        "vendor/ui/linux/protocols_linux.c",
     ]
 }
 
@@ -351,7 +351,7 @@ test "a Linux shell built without wgpu reports how to rebuild before trying a di
         defer std.r#test.TempDir.close_quiet(move td)
         let src = td.join("open.c")?
         let bin = td.join("open")?
-        std.sys.write_text(src, r#"#include "pkg/ui/linux/shell_linux.c"
+        std.sys.write_text(src, r#"#include "vendor/ui/linux/shell_linux.c"
 int main(void) {
     errno = 0;
     return blood_linux_open(1, 1, NULL, 0) != 0 || errno != ENOSYS;
@@ -389,7 +389,7 @@ test "ui_linux.h honors UI_LINUX_HAS_*=0 overrides without redefinition or stale
             std.sys.write_text(td.join("inc/${hdr}")?, "")?
         }
         let src = td.join("probe.c")?
-        std.sys.write_text(src, r#"#include "pkg/ui/linux/ui_linux.h"
+        std.sys.write_text(src, r#"#include "vendor/ui/linux/ui_linux.h"
 _Static_assert(UI_LINUX_HAS_SHELL == WANT_SHELL, "shell");
 _Static_assert(UI_LINUX_HAS_WAYLAND_PROTO == WANT_PROTO, "proto");
 _Static_assert(UI_LINUX_HAS_ATSPI == WANT_ATSPI, "atspi");
@@ -428,16 +428,16 @@ _Static_assert(UI_LINUX_HAS_TEXT == WANT_TEXT, "text");
         // Disabling Wayland protocols alone must also disable the shell and link cleanly as stubs.
         let main_c = td.join("main.c")?
         let bin = td.join("stubs.bin")?
-        std.sys.write_text(main_c, r#"#include "pkg/ui/linux/ui_linux.h"
+        std.sys.write_text(main_c, r#"#include "vendor/ui/linux/ui_linux.h"
 int main(void) { return blood_linux_open(1, 1, 0, 0) != 0; }
 "#)?
         assert_built(run([
             cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-I.", "-I${inc}", "-DUI_LINUX_HAS_WAYLAND_PROTO=0",
             "-DUI_LINUX_HAS_WGPU=0", "-DUI_LINUX_HAS_TEXT=0",
-            "pkg/ui/linux/shell_linux.c", "pkg/ui/linux/protocols_linux.c",
-            "pkg/ui/linux/wayland_stubs.c", "pkg/ui/linux/a11y_linux.c",
-            "pkg/ui/linux/wgpu_linux.c", "pkg/ui/linux/text_linux.c",
+            "vendor/ui/linux/shell_linux.c", "vendor/ui/linux/protocols_linux.c",
+            "vendor/ui/linux/wayland_stubs.c", "vendor/ui/linux/a11y_linux.c",
+            "vendor/ui/linux/wgpu_linux.c", "vendor/ui/linux/text_linux.c",
             main_c, "-o", bin.clone(),
         ])?)
         assert run([bin])?.status is .Code(0)
@@ -450,7 +450,7 @@ int main(void) { return blood_linux_open(1, 1, 0, 0) != 0; }
                     "-DUI_LINUX_SHELL_SEPARATE_TU", "-DUI_LINUX_HAS_XRANDR=1", "-fsyntax-only",
                 ]
                 for f in flags { argv.push(f.clone()) }
-                argv.push("pkg/ui/linux/x11_linux.c")
+                argv.push("vendor/ui/linux/x11_linux.c")
                 assert_built(run(argv)?)
             }
         }
@@ -542,7 +542,7 @@ test "smoke_linux finds a non-FHS font via Fontconfig and compiler probes find n
         let cf = run(["pkg-config", "--cflags", "fontconfig"])?
         let lf = run(["pkg-config", "--libs", "fontconfig"])?
         if !(cf.status is .Code(0)) || !(lf.status is .Code(0)) { return }
-        let sm = std.sys.Fs.read_text("pkg/ui/linux/smoke_linux.c")?
+        let sm = std.sys.Fs.read_text("vendor/ui/linux/smoke_linux.c")?
         let s_ix = sm.find("static bool find_mono_font_file(") ?? 0
         let e_ix = sm.find("static QuadInst quad(") ?? 0
         assert s_ix > 0
@@ -613,9 +613,9 @@ test "LinuxHost display_at_pointer and window_display keep 64-byte DisplayMetric
     assert decl.contains("_Static_assert(_Alignof(DisplayMetrics) == 16, \"DisplayMetrics: align\");")
 
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
         for row in [
             "fill_wayland_display(",
             "UI_LINUX_HAS_XRANDR",
@@ -641,13 +641,13 @@ test "LinuxHost display_at_pointer and window_display keep 64-byte DisplayMetric
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
         if pkg_flags("--cflags")? is Option.Some(_) { return }
-        let src: str = "#include <errno.h>\n#include <stddef.h>\n#include <stdint.h>\n#include \"pkg/ui/linux/shell_linux.c\"\nint main(void) {\n    UiDisplayMetrics dm = { 0 };\n    if (sizeof(dm) != 64 || _Alignof(UiDisplayMetrics) != 16) return 1;\n    errno = 0;\n    if (blood_linux_display_at_pointer(1, &dm, 1) != 0 || errno != ENOSYS) return 2;\n    errno = 0;\n    if (blood_linux_window_display(1, &dm, 1) != 0 || errno != ENOSYS) return 3;\n    return 0;\n}\n"
+        let src: str = "#include <errno.h>\n#include <stddef.h>\n#include <stdint.h>\n#include \"vendor/ui/linux/shell_linux.c\"\nint main(void) {\n    UiDisplayMetrics dm = { 0 };\n    if (sizeof(dm) != 64 || _Alignof(UiDisplayMetrics) != 16) return 1;\n    errno = 0;\n    if (blood_linux_display_at_pointer(1, &dm, 1) != 0 || errno != ENOSYS) return 2;\n    errno = 0;\n    if (blood_linux_window_display(1, &dm, 1) != 0 || errno != ENOSYS) return 3;\n    return 0;\n}\n"
         let td = std.r#test.TempDir.with_prefix("ui_linux_display_stub")?
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("display_stub.c")?
         let bpath: str = td.join("display_stub.bin")?
         std.sys.write_text(cpath, src)?
-        let built = run(["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac", cpath, "-o", bpath.clone()])?
+        let built = run(["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac", cpath, "-o", bpath.clone()])?
         assert built.status is std.sys.Exit.Code { code: 0 }
         let ran = run([bpath])?
         assert ran.status is std.sys.Exit.Code { code: 0 }
@@ -656,10 +656,10 @@ test "LinuxHost display_at_pointer and window_display keep 64-byte DisplayMetric
 
 test "Slice 4 Linux a11y & IME: optional AT-SPI/text-input-v3 guards, 64B/32B _Static_asserts, and ENOSYS stubs" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let h: str = std.sys.Fs.read_text("pkg/ui/linux/ui_linux.h")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let ax: str = std.sys.Fs.read_text("pkg/ui/linux/a11y_linux.c")?
-        let p: str = std.sys.Fs.read_text("pkg/ui/linux/protocols_linux.c")?
+        let h: str = std.sys.Fs.read_text("vendor/ui/linux/ui_linux.h")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let ax: str = std.sys.Fs.read_text("vendor/ui/linux/a11y_linux.c")?
+        let p: str = std.sys.Fs.read_text("vendor/ui/linux/protocols_linux.c")?
         assert h.contains("UI_LINUX_HAS_ATSPI") && h.contains("UI_LINUX_HAS_TEXT_INPUT")
         assert wl.contains("zwp_text_input_manager_v3_interface")
         assert wl.contains("zwp_text_input_v3_set_cursor_rectangle")
@@ -685,8 +685,8 @@ test "W1-A: ui_host_table.h enforces 16-slot gen/ABA safety, deferred close, and
         let bpath: str = td.join(bin_name("host_table"))?
         let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror"]
         if std.os.target_os() != 2u8 { argv.push("-pthread") }
-        argv.push("-Ipkg/ui")
-        argv.push("pkg/ui/ui_host_table_test.c")
+        argv.push("-Ivendor/ui")
+        argv.push("vendor/ui/ui_host_table_test.c")
         argv.push("-o")
         argv.push(bpath.clone())
         let built = run(argv)?
@@ -704,7 +704,7 @@ test "W1-A: ui_host_table.h enforces 16-slot gen/ABA safety, deferred close, and
             let inc_td: str = "-I${td.path()}"
             let wchk = run([
                 cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
-                "-Ipkg/ui", inc_td, "-fsyntax-only", win_c,
+                "-Ivendor/ui", inc_td, "-fsyntax-only", win_c,
             ])?
             assert wchk.status is std.sys.Exit.Code { code: 0 }
         }
@@ -718,8 +718,8 @@ test "W1-A: ui_shell_core.h enforces lock-free wake coalescing, monotonic close,
         let bpath: str = td.join(bin_name("shell_core"))?
         let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror"]
         if std.os.target_os() != 2u8 { argv.push("-pthread") }
-        argv.push("-Ipkg/ui")
-        argv.push("pkg/ui/ui_shell_core_test.c")
+        argv.push("-Ivendor/ui")
+        argv.push("vendor/ui/ui_shell_core_test.c")
         argv.push("-o")
         argv.push(bpath.clone())
         let built = run(argv)?
@@ -727,12 +727,12 @@ test "W1-A: ui_shell_core.h enforces lock-free wake coalescing, monotonic close,
         let ran = run([bpath])?
         assert ran.status is std.sys.Exit.Code { code: 0 }
 
-        let c11: Vec<str> = [cc_bin(), "-std=c11", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-Ipkg/ui", "-fsyntax-only", "pkg/ui/ui_shell_core_test.c"]
+        let c11: Vec<str> = [cc_bin(), "-std=c11", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-Ivendor/ui", "-fsyntax-only", "vendor/ui/ui_shell_core_test.c"]
         let c11_built = run(c11)?
         assert c11_built.status is std.sys.Exit.Code { code: 0 }
 
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let sh_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let sh_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         assert sh_h.contains("ui_shell_core.h") && sh_c.contains("ui_shell_core.h")
         assert sh_h.contains("UiShellCore")
         for sym in [
@@ -754,8 +754,8 @@ test "W1-A: ui_shell_core.h enforces lock-free wake coalescing, monotonic close,
         assert !sh_h.contains("g_linux_live_poll_depth") && !sh_c.contains("g_linux_live_poll_depth")
         assert !sh_h.contains("hidden;")
         assert !sh_h.contains("->hidden") && !sh_c.contains("->hidden")
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
         assert !wl.contains("->hidden") && !x11.contains("->hidden")
     }
 }
@@ -767,7 +767,7 @@ test "W1-A: ui_ime.h validates full RFC-3629 UTF-8 forward (no interior invalid 
         let bpath: str = td.join(bin_name("ime"))?
         let src: str = r##"#include <stdint.h>
 #include <string.h>
-#include "pkg/ui/ui_ime.h"
+#include "vendor/ui/ui_ime.h"
 int main(void) {
     const uint8_t bad1[] = { 0xFF, 'a' };
     const uint8_t bad2[] = { 'h', 'i', 0xFF, 'a' };
@@ -825,7 +825,7 @@ int main(void) {
 
 test "Wayland text-input-v3 discards failed commit batches without clearing or replaying" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let sh_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let sh_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         let q_marker =
             "#if UI_LINUX_HAS_TEXT_INPUT\nUI_LINUX_INTERNAL bool ui_linux_ime_queue_commit_locked("
         let q_start = sh_c.find(q_marker) ?? 0
@@ -833,7 +833,7 @@ test "Wayland text-input-v3 discards failed commit batches without clearing or r
         assert q_start > 0
         assert q_stop > q_start
         let sh_ime_src: str = sh_c[q_start..q_stop].clone()
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
         let start = wl.find("#if UI_LINUX_HAS_TEXT_INPUT\nstatic bool ti_copy_str(") ?? 0
         let stop = wl.find("static const struct zwp_text_input_v3_listener ti_l = {") ?? 0
         assert start > 0
@@ -854,9 +854,9 @@ static void *test_malloc(size_t n) {
     return g_fail_malloc ? NULL : malloc(n);
 }
 #define malloc test_malloc
-#include "pkg/ui/ui_ime.h"
+#include "vendor/ui/ui_ime.h"
 #undef malloc
-#include "pkg/ui/ui_host_abi.h"
+#include "vendor/ui/ui_host_abi.h"
 
 #define UI_LINUX_HAS_TEXT_INPUT 1
 #define UI_LINUX_INTERNAL static
@@ -1037,12 +1037,12 @@ int main(void) {
 
 test "W1-A: shell_linux.c eliminates raw pointer casts, gates off UI_CAP_A11Y, coalesces EV_MOVE, snaps buffer_scale, handles UI_PRESENT_OFFSCREEN, and package.blood declares optional desktop libs" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
-        let ax: str = std.sys.Fs.read_text("pkg/ui/linux/a11y_linux.c")?
-        let h: str = std.sys.Fs.read_text("pkg/ui/linux/ui_linux.h")?
-        let pkg: str = std.sys.Fs.read_text("pkg/ui/package.blood")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
+        let ax: str = std.sys.Fs.read_text("vendor/ui/linux/a11y_linux.c")?
+        let h: str = std.sys.Fs.read_text("vendor/ui/linux/ui_linux.h")?
+        let pkg: str = std.sys.Fs.read_text("vendor/ui/package.blood")?
         assert !c.contains("(LinuxShell *)(uintptr_t)") && !wl.contains("(LinuxShell *)(uintptr_t)") && !x11.contains("(LinuxShell *)(uintptr_t)")
         assert !c.contains("(uint64_t)(uintptr_t)") && !wl.contains("(uint64_t)(uintptr_t)") && !x11.contains("(uint64_t)(uintptr_t)")
         assert c.contains("#include \"../ui_host_table.h\"")
@@ -1072,7 +1072,7 @@ test "W1-A: shell_linux.c eliminates raw pointer casts, gates off UI_CAP_A11Y, c
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("helpers.c")?
         let bpath: str = td.join(bin_name("helpers"))?
-        let src: str = "#include <math.h>\n#include <stdbool.h>\n#include <stdint.h>\n#include \"pkg/ui/ui_inbox.h\"\n#define INBOX_CAP 256u\n#define EV_TICK 1u\n#define EV_RESIZE 2u\n#define EV_MOVE 3u\n#define EV_QUIT 10u\ntypedef struct { HostEvent inbox[INBOX_CAP]; uint32_t head, tail; } LinuxShell;\n"
+        let src: str = "#include <math.h>\n#include <stdbool.h>\n#include <stdint.h>\n#include \"vendor/ui/ui_inbox.h\"\n#define INBOX_CAP 256u\n#define EV_TICK 1u\n#define EV_RESIZE 2u\n#define EV_MOVE 3u\n#define EV_QUIT 10u\ntypedef struct { HostEvent inbox[INBOX_CAP]; uint32_t head, tail; } LinuxShell;\n"
         src.push(c[p_ix..p_end])
         src.push("\n")
         src.push(c[s_ix..s_end])
@@ -1089,7 +1089,7 @@ test "W1-A: shell_linux.c eliminates raw pointer casts, gates off UI_CAP_A11Y, c
 
 test "W1-A: smoke_linux.c load_png rejects bad sig, short IHDR, overflow dims, bad NLEN, bad filter, and leaks no memory" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let sm: str = std.sys.Fs.read_text("pkg/ui/linux/smoke_linux.c")?
+        let sm: str = std.sys.Fs.read_text("vendor/ui/linux/smoke_linux.c")?
         let l_ix = sm.find("typedef struct { uint8_t *px; size_t w, h; } Png;") ?? 0
         let l_end = sm.find("// How many pixels of the point rect") ?? 0
         assert l_ix > 0 && l_end > l_ix
@@ -1111,8 +1111,8 @@ test "W1-A: smoke_linux.c load_png rejects bad sig, short IHDR, overflow dims, b
 
 test "wgpu_linux.c write_png compresses RGBA and round-trips through smoke_linux.c load_png" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
-        let sm: str = std.sys.Fs.read_text("pkg/ui/linux/smoke_linux.c")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
+        let sm: str = std.sys.Fs.read_text("vendor/ui/linux/smoke_linux.c")?
         let w_ix = gpu.find("static uint32_t crc32_of(") ?? 0
         let w_end = gpu.find("UiText *ui_gpu_text(") ?? 0
         let l_ix = sm.find("typedef struct { uint8_t *px; size_t w, h; } Png;") ?? 0
@@ -1137,9 +1137,9 @@ test "wgpu_linux.c write_png compresses RGBA and round-trips through smoke_linux
 
 test "LinuxShell --frames parses live_frame_limit, drives ticks until quit, and counts only presented frames" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
         assert h.contains("int           live_frame_limit;")
         assert h.contains("uint32_t      live_frames_presented;")
         assert h.contains("bool          live_quit_sent;")
@@ -1238,7 +1238,7 @@ int main(void) {
 test "LinuxShell read_cmdline accepts --headless-render past 8 KB and 256 arguments" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let c = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let c = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         let f_ix = c.find("static bool linux_cmdline_arg_complete(") ?? 0
         let f_end = c.find("static void destroy_shell(") ?? 0
         assert f_ix > 0
@@ -1326,7 +1326,7 @@ priv fn run_wayland_probe(probe: str) -> bool needs { std.sys.Fs, std.sys.Env, s
     let argv: Vec<str> = ["clang-23", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-pthread", "-I."]
     for f in cflags { argv.push(f.clone()) }
     for a in [
-        cpath, "pkg/ui/linux/protocols_linux.c", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
+        cpath, "vendor/ui/linux/protocols_linux.c", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
     ] { argv.push(a.clone()) }
     for f in libs { argv.push(f.clone()) }
     for a in ["-lm", "-o", bpath.clone()] { argv.push(a.clone()) }
@@ -1339,7 +1339,7 @@ priv fn run_wayland_probe(probe: str) -> bool needs { std.sys.Fs, std.sys.Env, s
 test "Linux fd watches wake Wayland and headless polls once, preserve overflow and isolate reused handles" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -1491,7 +1491,7 @@ int main(void) {
 test "a Linux Wayland poll delivers a nearly full queue of posts before newer compositor events, and drops neither" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -1572,7 +1572,7 @@ static int probe_poll(struct pollfd *fds, nfds_t n, int timeout) {
     return rc;
 }
 #define poll(fds, n, timeout) probe_poll(fds, n, timeout)
-#include "pkg/ui/linux/shell_linux.c"
+#include "vendor/ui/linux/shell_linux.c"
 #include <sys/socket.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -1733,7 +1733,7 @@ int main(void) {
 test "a pending Linux repaint still arrives when every one-event poll brings fresh Wayland input and a due tick" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -1908,7 +1908,7 @@ int main(void) {
 test "the last Linux resize delivered carries the newest size, whichever of the window and a post sent it" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -2040,7 +2040,7 @@ static int probe_poll(struct pollfd *fds, nfds_t n, int timeout) {
     return rc;
 }
 #define poll(fds, n, timeout) probe_poll(fds, n, timeout)
-#include "pkg/ui/linux/shell_linux.c"
+#include "vendor/ui/linux/shell_linux.c"
 #include <sys/socket.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -2154,7 +2154,7 @@ int main(void) {
 test "present_scene enforces live_frame_limit against failed renders, hidden/offscreen presents, and trailing frames" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <sys/socket.h>
 
 static int renders = 0;
@@ -2241,10 +2241,10 @@ int main(void) {
 
 test "Linux font metrics and clipboard ABI: FreeType metrics + Wayland/X11 selection wiring, headless guard, and live C23 check" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let t: str = std.sys.Fs.read_text("pkg/ui/linux/text_linux.c")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let t: str = std.sys.Fs.read_text("vendor/ui/linux/text_linux.c")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
         assert t.contains("bool ui_text_font_metrics(") && t.contains("FT_TRUETYPE_TABLES_H")
         assert c.contains("ui_text_font_metrics(t, size_pt, (uint32_t)face, m)")
         assert c.contains("wayland_clipboard_read(s, out, cap)") && c.contains("x11_clipboard_read(s, out, cap)")
@@ -2265,15 +2265,15 @@ test "Linux font metrics and clipboard ABI: FreeType metrics + Wayland/X11 selec
         if !(cf.status is std.sys.Exit.Code { code: 0 }) || !(lf.status is std.sys.Exit.Code { code: 0 }) {
             return
         }
-        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include \"pkg/ui/linux/ui_linux.h\"\nint main(void) {\n    UiText *t = ui_text_create(2.0f);\n    if (!t) return 1;\n    float m13[4] = { 0 }, m26[4] = { 0 }, m256[4] = { 0 }, bad[4] = { 0 };\n    if (!ui_text_font_metrics(t, 13.0f, 0u, m13)) return 2;\n    if (!ui_text_font_metrics(t, 26.0f, 0u, m26)) return 3;\n    if (!ui_text_font_metrics(t, 13.0f, 256u, m256)) return 4;\n    if (m256[0] != m13[0] || m256[1] != m13[1] || m256[2] != m13[2] || m256[3] != m13[3]) return 5;\n    if (!(m13[0] > 0.0f && m13[1] >= 0.0f && m13[2] >= 0.0f && m13[3] > 0.0f)) return 6;\n    if (fabsf(m26[0] / m13[0] - 2.0f) > 0.25f) return 7;\n    if (m13[1] > 0.0f && fabsf(m26[1] / m13[1] - 2.0f) > 0.25f) return 8;\n    if (fabsf(m26[3] / m13[3] - 2.0f) > 0.25f) return 9;\n    if (ui_text_font_metrics(NULL, 13.0f, 0u, bad)) return 10;\n    if (ui_text_font_metrics(t, 13.0f, 0u, NULL)) return 11;\n    if (ui_text_font_metrics(t, 0.0f, 0u, bad)) return 12;\n    if (ui_text_font_metrics(t, -4.0f, 0u, bad)) return 13;\n    if (ui_text_font_metrics(t, NAN, 0u, bad)) return 14;\n    if (ui_text_font_metrics(t, INFINITY, 0u, bad)) return 15;\n    ui_text_destroy(t);\n    return 0;\n}\n"
+        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include \"vendor/ui/linux/ui_linux.h\"\nint main(void) {\n    UiText *t = ui_text_create(2.0f);\n    if (!t) return 1;\n    float m13[4] = { 0 }, m26[4] = { 0 }, m256[4] = { 0 }, bad[4] = { 0 };\n    if (!ui_text_font_metrics(t, 13.0f, 0u, m13)) return 2;\n    if (!ui_text_font_metrics(t, 26.0f, 0u, m26)) return 3;\n    if (!ui_text_font_metrics(t, 13.0f, 256u, m256)) return 4;\n    if (m256[0] != m13[0] || m256[1] != m13[1] || m256[2] != m13[2] || m256[3] != m13[3]) return 5;\n    if (!(m13[0] > 0.0f && m13[1] >= 0.0f && m13[2] >= 0.0f && m13[3] > 0.0f)) return 6;\n    if (fabsf(m26[0] / m13[0] - 2.0f) > 0.25f) return 7;\n    if (m13[1] > 0.0f && fabsf(m26[1] / m13[1] - 2.0f) > 0.25f) return 8;\n    if (fabsf(m26[3] / m13[3] - 2.0f) > 0.25f) return 9;\n    if (ui_text_font_metrics(NULL, 13.0f, 0u, bad)) return 10;\n    if (ui_text_font_metrics(t, 13.0f, 0u, NULL)) return 11;\n    if (ui_text_font_metrics(t, 0.0f, 0u, bad)) return 12;\n    if (ui_text_font_metrics(t, -4.0f, 0u, bad)) return 13;\n    if (ui_text_font_metrics(t, NAN, 0u, bad)) return 14;\n    if (ui_text_font_metrics(t, INFINITY, 0u, bad)) return 15;\n    ui_text_destroy(t);\n    return 0;\n}\n"
         let td = std.r#test.TempDir.with_prefix("ui_linux_font_metrics")?
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("font_metrics.c")?
         let bpath: str = td.join("font_metrics.bin")?
         std.sys.write_text(cpath, c_src)?
-        let argv: Vec<str> = ["clang-23", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac"]
+        let argv: Vec<str> = ["clang-23", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac"]
         for f in std.text.split_whitespace(cf.stdout) { argv.push(f.clone()) }
-        argv.push("pkg/ui/linux/text_linux.c")
+        argv.push("vendor/ui/linux/text_linux.c")
         argv.push(cpath)
         for f in std.text.split_whitespace(lf.stdout) { argv.push(f.clone()) }
         argv.push("-lm")
@@ -2288,7 +2288,7 @@ test "Linux font metrics and clipboard ABI: FreeType metrics + Wayland/X11 selec
 
 test "Wayland clipboard transfer keeps polling past 50 ms slices and bounds stalls" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let wl = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
+        let wl = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
         assert wl.contains("if (!wl_clip_flush_receive(s, fds[0])) return 0uLL;")
         assert wl.contains("uint8_t *tmp = wl_clip_read_fd(fds[0], &got_len);")
         if std.os.target_os() != 0u8 { return }
@@ -2777,8 +2777,8 @@ static inline xcb_void_cookie_t xcb_convert_selection(
 test "Linux clipboard copies directly between windows of the same process on Wayland and X11" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let wl = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11 = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let wl = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11 = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
         let x1_lo = x11.find("#define X11_CLIP_MAX") ?? 0
         let x1_hi = x11.find("static bool x11_clip_append(") ?? 0
         let x2_sig = "UI_LINUX_INTERNAL uint64_t x11_clipboard_write("
@@ -3037,7 +3037,7 @@ test "Linux text_linux shapes wrapped paragraphs past 4096 glyphs without trunca
         let c_src = r##"#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pkg/ui/linux/ui_linux.h"
+#include "vendor/ui/linux/ui_linux.h"
 
 static uint32_t fill_words(char *buf, uint32_t words, uint32_t split_at) {
     uint32_t pos = 0u;
@@ -3099,9 +3099,9 @@ int main(void) {
         let cpath = td.join("long_para.c")?
         let bpath = td.join("long_para.bin")?
         std.sys.write_text(cpath, c_src)?
-        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac"]
+        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac"]
         for f in std.text.split_whitespace(cf.stdout) { argv.push(f.clone()) }
-        argv.push("pkg/ui/linux/text_linux.c")
+        argv.push("vendor/ui/linux/text_linux.c")
         argv.push(cpath)
         for f in std.text.split_whitespace(lf.stdout) { argv.push(f.clone()) }
         argv.push("-lm")
@@ -3120,7 +3120,7 @@ test "Linux text_linux resolves generic monospace aliases and PostScript names" 
         let cf = run(["pkg-config", "--cflags", "freetype2", "harfbuzz", "fontconfig"])?
         let lf = run(["pkg-config", "--libs", "freetype2", "harfbuzz", "fontconfig"])?
         if !(cf.status is .Code(0)) || !(lf.status is .Code(0)) { return }
-        let c_src = r##"#include "pkg/ui/linux/text_linux.c"
+        let c_src = r##"#include "vendor/ui/linux/text_linux.c"
 #include <unistd.h>
 
 #define ED(k, t, v) "<edit name=\"" k "\" mode=\"assign\"><" t ">" v "</" t "></edit>"
@@ -3328,7 +3328,7 @@ int main(int argc, char **argv) {
         defer std.r#test.TempDir.close_quiet(move td)
         let fc_cf: Vec<str> = [
             "-Wall", "-Wextra", "-Wshadow", "-Werror",
-            "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac",
+            "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac",
         ]
         fc_cf.append_cloned(std.text.split_whitespace(cf.stdout))
         let fc_lf = with_rpath_flags(std.text.split_whitespace(lf.stdout))
@@ -3349,8 +3349,8 @@ test "Linux text_linux applies packed Font.line_height pitch and untrimmed inset
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
-#include "pkg/ui/linux/ui_linux.h"
-#include "pkg/ui/ui_clips.h"
+#include "vendor/ui/linux/ui_linux.h"
+#include "vendor/ui/ui_clips.h"
 static unsigned g_hb_shapes = 0u;
 void __real_hb_shape(hb_font_t *f, hb_buffer_t *b, const hb_feature_t *ft, unsigned n);
 void __wrap_hb_shape(hb_font_t *f, hb_buffer_t *b, const hb_feature_t *ft, unsigned n) {
@@ -3545,8 +3545,8 @@ int main(void) {
         std.sys.write_text(cpath, c_src)?
         let argv: Vec<str> = [
             cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
-            "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac", "-Wl,--wrap=hb_shape",
-            "pkg/ui/linux/text_linux.c", cpath, "-o", bpath.clone(),
+            "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac", "-Wl,--wrap=hb_shape",
+            "vendor/ui/linux/text_linux.c", cpath, "-o", bpath.clone(),
         ]
         for f in std.text.split_whitespace(fl.stdout) { argv.push(f.clone()) }
         argv.push("-lm")
@@ -3558,7 +3558,7 @@ int main(void) {
 
 test "Linux text_linux emit_wrapped wraps past 64 lines until the rect bottom" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let text: str = std.sys.Fs.read_text("pkg/ui/linux/text_linux.c")?
+        let text: str = std.sys.Fs.read_text("vendor/ui/linux/text_linux.c")?
         assert !text.contains("MAX_LINES")
         let help_start = text.find("static void norm_line_metrics(") ?? 0
         let help_end = text.find("static void emit_line(") ?? 0
@@ -3572,7 +3572,7 @@ test "Linux text_linux emit_wrapped wraps past 64 lines until the rect bottom" {
         let source: str = r##"#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "pkg/ui/ui_clips.h"
+#include "vendor/ui/ui_clips.h"
 
 typedef struct { float scale; } UiText;
 typedef struct {
@@ -3740,7 +3740,7 @@ test "Linux text_linux renders tabs as blank space and splits CR/CRLF without dr
         let bpath = td.join("ctrl_ws.bin")?
         std.sys.write_text(cpath, r##"#include <math.h>
 #include <string.h>
-#include "pkg/ui/linux/ui_linux.h"
+#include "vendor/ui/linux/ui_linux.h"
 #define RTL(m) "\xD7\x90" m "\xD6\xB0\xD7\x91"
 static uint32_t shape_s(UiText *t, const char *s, float w, float h, GlyphInst *out) {
     TextRun tr = { .rect = (blood_f32x4){ 0.0f, 0.0f, w, h }, .byte_len = (uint32_t)strlen(s),
@@ -3794,8 +3794,8 @@ int main(void) {
 "##)?
         let argv: Vec<str> = [
             cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-pthread",
-            "-DUI_LINUX_HAS_WGPU=0", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac",
-            "pkg/ui/linux/text_linux.c", "pkg/ui/linux/wgpu_linux.c", cpath, "-o", bpath.clone(),
+            "-DUI_LINUX_HAS_WGPU=0", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac",
+            "vendor/ui/linux/text_linux.c", "vendor/ui/linux/wgpu_linux.c", cpath, "-o", bpath.clone(),
         ]
         for f in std.text.split_whitespace(fl.stdout) { argv.push(f.clone()) }
         argv.push("-lm")
@@ -3806,13 +3806,13 @@ int main(void) {
 
 test "Linux host wake pipe drains before clearing, drops write-only IME fields, and matches exact text_linux quarter-pixel sizing" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
-        let txt: str = std.sys.Fs.read_text("pkg/ui/linux/text_linux.c")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
+        let txt: str = std.sys.Fs.read_text("vendor/ui/linux/text_linux.c")?
 
-        let core_h: str = std.sys.Fs.read_text("pkg/ui/ui_shell_core.h")?
+        let core_h: str = std.sys.Fs.read_text("vendor/ui/ui_shell_core.h")?
         // 1. drain_wake empties the pipe before clearing the wake with seq_cst, paired with seq_cst signal_wake.
         let claim_ix = core_h.find("static inline bool ui_shell_wake_claim(") ?? 0
         let cancel_ix = core_h.find("static inline void ui_shell_wake_cancel(") ?? 0
@@ -3881,7 +3881,7 @@ test "Linux host wake pipe drains before clearing, drops write-only IME fields, 
             wsrc.push(dw)
             wsrc.push("\nenum { WAKE_PRODS = 2, WAKE_PER_PROD = 2000 };\nstatic void *wake_producer(void *arg) {\n    LinuxShell *s = (LinuxShell *)arg;\n    for (int i = 0; i < WAKE_PER_PROD; i++) {\n        pthread_mutex_lock(&s->mu);\n        s->pending++;\n        pthread_mutex_unlock(&s->mu);\n        signal_wake(s);\n        if ((i & 63) == 0) sched_yield();\n    }\n    return NULL;\n}\nint main(void) {\n    LinuxShell s;\n    memset(&s, 0, sizeof(s));\n    if (pthread_mutex_init(&s.mu, NULL) != 0) return 1;\n    if (pipe(s.wake_fds) != 0) return 2;\n    for (int i = 0; i < 2; i++) {\n        int fl = fcntl(s.wake_fds[i], F_GETFL, 0);\n        if (fl < 0 || fcntl(s.wake_fds[i], F_SETFL, fl | O_NONBLOCK) != 0) return 3;\n    }\n    ui_shell_core_init(&s.core, false);\n    struct pollfd pfd = { .fd = s.wake_fds[0], .events = POLLIN };\n    signal_wake(&s);\n    signal_wake(&s);\n    if (!ui_shell_wake_is_pending(&s.core.wake) || poll(&pfd, 1, 0) != 1 || !(pfd.revents & POLLIN)) return 4;\n    drain_wake(&s);\n    if (ui_shell_wake_is_pending(&s.core.wake) || poll(&pfd, 1, 0) != 0) return 5;\n    signal_wake(&s);\n    if (!ui_shell_wake_is_pending(&s.core.wake) || poll(&pfd, 1, 0) != 1 || !(pfd.revents & POLLIN)) return 6;\n    drain_wake(&s);\n    pthread_t th[WAKE_PRODS];\n    for (int i = 0; i < WAKE_PRODS; i++) {\n        if (pthread_create(&th[i], NULL, wake_producer, &s) != 0) return 7;\n    }\n    uint32_t got = 0u, goal = (uint32_t)(WAKE_PRODS * WAKE_PER_PROD);\n    while (got < goal) {\n        pthread_mutex_lock(&s.mu);\n        bool empty = s.pending == 0u;\n        pthread_mutex_unlock(&s.mu);\n        if (empty) {\n            int r = poll(&pfd, 1, 2000);\n            if (r < 0 && errno == EINTR) continue;\n            if (r == 0) {\n                pthread_mutex_lock(&s.mu);\n                uint32_t rem = s.pending;\n                pthread_mutex_unlock(&s.mu);\n                if (rem > 0u) return 8;\n                continue;\n            }\n            if (r > 0 && (pfd.revents & POLLIN)) drain_wake(&s);\n        } else {\n            drain_wake(&s);\n        }\n        uint32_t cap = (got & 1u) ? 1u : 8u;\n        pthread_mutex_lock(&s.mu);\n        uint32_t take = s.pending < cap ? s.pending : cap;\n        s.pending -= take;\n        pthread_mutex_unlock(&s.mu);\n        got += take;\n    }\n    for (int i = 0; i < WAKE_PRODS; i++) pthread_join(th[i], NULL);\n    int tail_r = poll(&pfd, 1, 0);\n    if (ui_shell_wake_is_pending(&s.core.wake) && tail_r <= 0) return 9;\n    if (tail_r > 0) drain_wake(&s);\n    if (ui_shell_wake_is_pending(&s.core.wake) || poll(&pfd, 1, 0) != 0) return 10;\n    close(s.wake_fds[0]);\n    close(s.wake_fds[1]);\n    pthread_mutex_destroy(&s.mu);\n    return 0;\n}\n")
             std.sys.write_text(wpath, wsrc)?
-            let wbuilt = run([cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-pthread", "-Ipkg/ui", wpath, "-o", wbin.clone()])?
+            let wbuilt = run([cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-pthread", "-Ivendor/ui", wpath, "-o", wbin.clone()])?
             assert wbuilt.status is std.sys.Exit.Code { code: 0 }
             let wran = run([wbin])?
             assert wran.status is std.sys.Exit.Code { code: 0 }
@@ -3898,7 +3898,7 @@ test "Linux text_linux rasterizes glyphs larger than 256 px up to the atlas boun
             return
         }
         let c_src = r##"#include <stdint.h>
-#include "pkg/ui/linux/ui_linux.h"
+#include "vendor/ui/linux/ui_linux.h"
 
 static uint32_t shape_at(UiText *t, const char *s, uint32_t len, float x, float pt, GlyphInst *out, uint32_t cap) {
     TextRun tr = { 0 };
@@ -3971,9 +3971,9 @@ int main(void) {
         let cpath = td.join("large_glyph.c")?
         let bpath = td.join("large_glyph.bin")?
         std.sys.write_text(cpath, c_src)?
-        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac"]
+        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac"]
         for f in std.text.split_whitespace(cf.stdout) { argv.push(f.clone()) }
-        argv.push("pkg/ui/linux/text_linux.c")
+        argv.push("vendor/ui/linux/text_linux.c")
         argv.push(cpath)
         for f in std.text.split_whitespace(lf.stdout) { argv.push(f.clone()) }
         argv.push("-lm")
@@ -4002,7 +4002,7 @@ test "Linux text_linux and ui_text_measure disable liga and clig on fixed-width 
 static unsigned int g_nf = 99u;
 static bool g_fixed, g_no_liga, g_no_clig;
 static void cap_hb_shape(hb_font_t *font, hb_buffer_t *buf, const hb_feature_t *f, unsigned nf) {
-    FT_Face ft = hb_ft_font_get_face(font);
+    FT_Face ft = hb_ft_font_get_ft_face(font);
     assert(ft != NULL);
     g_fixed = FT_IS_FIXED_WIDTH(ft);
     g_nf = nf;
@@ -4020,7 +4020,7 @@ static void assert_matches_face(void) {
 }
 #define hb_shape cap_hb_shape
 "##
-        let t_body = r##"#include "pkg/ui/linux/text_linux.c"
+        let t_body = r##"#include "vendor/ui/linux/text_linux.c"
 static uint32_t shape_face(UiText *t, uint32_t face, const char *s, GlyphInst *out) {
     TextRun tr = { .rect = (blood_f32x4){ 0.0f, 0.0f, 400.0f, 32.0f },
         .byte_len = (uint32_t)strlen(s), .size_milli = 16u * 64u, .face = (uint8_t)face,
@@ -4066,7 +4066,7 @@ int main(void) {
         defer std.r#test.TempDir.close_quiet(move td)
         let hb_cf: Vec<str> = [
             "-Wall", "-Wextra", "-Wshadow", "-Werror",
-            "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac",
+            "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac",
         ]
         hb_cf.append_cloned(std.text.split_whitespace(cf.stdout))
         let hb_lf = with_rpath_flags(std.text.split_whitespace(lf.stdout))
@@ -4077,7 +4077,7 @@ int main(void) {
         )?)
         assert run([bpath])?.status is .Code(0)
 
-        let m_body = r##"#include "pkg/ui/linux/wgpu_linux.c"
+        let m_body = r##"#include "vendor/ui/linux/wgpu_linux.c"
 #if !UI_LINUX_MEASURE_DIRECT_HB
 #error "probe must compile the direct HarfBuzz measurement path"
 #endif
@@ -4105,7 +4105,7 @@ int main(void) {
 "##
         let m_cf: Vec<str> = ["-pthread", "-DUI_LINUX_HAS_WGPU=0"]
         m_cf.append_cloned(hb_cf)
-        m_cf.push("pkg/ui/linux/text_linux.c")
+        m_cf.push("vendor/ui/linux/text_linux.c")
         let mbpath = td.join("noliga_measure.bin")?
         assert_built(cc_compile(
             td.join("noliga_measure.c")?, "$cap$m_body", m_cf, hb_lf, .Some(mbpath.clone()),
@@ -4116,9 +4116,9 @@ int main(void) {
 
 test "shared ui_inbox never-drop eviction and LinuxShell quit latch preserve EV_UP, UI_EV_KEY_UP, UI_EV_COMMIT, and EV_QUIT" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let inbox_h: str = std.sys.Fs.read_text("pkg/ui/ui_inbox.h")?
+        let h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let inbox_h: str = std.sys.Fs.read_text("vendor/ui/ui_inbox.h")?
         for row in ["ui_inbox.h", "quit_pending", "quit_pending_mods", "quit_pending_ns"] { assert h.contains(row) }
         for row in [
             "ui_inbox.h",
@@ -4342,7 +4342,7 @@ int main(void) {
         std.sys.write_text(cpath, unit_src)?
         let argv: Vec<str> = [
             cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
-            "-Ipkg/ui", "-Ipkg/ui/mac", cpath, "-o", bpath.clone(),
+            "-Ivendor/ui", "-Ivendor/ui/mac", cpath, "-o", bpath.clone(),
         ]
         let built = run(argv)?
         assert built.status is std.sys.Exit.Code { code: 0 }
@@ -4363,7 +4363,7 @@ int main(void) {
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "pkg/ui/ui_host_abi.h"
+#include "vendor/ui/ui_host_abi.h"
 
 static uint64_t open_headless(const char *name) {
     return blood_ui_open(64u, 64u, (const uint8_t *)name, (uint64_t)strlen(name),
@@ -4553,8 +4553,8 @@ int main(void) {
         for f in cflags { argv.push(f.clone()) }
         for f in wgpu_cf { argv.push(f.clone()) }
         for file in [
-            "pkg/ui/linux/shell_linux.c", "pkg/ui/linux/wgpu_linux.c", "pkg/ui/linux/text_linux.c",
-            "pkg/ui/linux/a11y_linux.c", "pkg/ui/linux/protocols_linux.c",
+            "vendor/ui/linux/shell_linux.c", "vendor/ui/linux/wgpu_linux.c", "vendor/ui/linux/text_linux.c",
+            "vendor/ui/linux/a11y_linux.c", "vendor/ui/linux/protocols_linux.c",
         ] { argv.push(file.clone()) }
         argv.push(cpath)
         for a in wgpu_lf { argv.push(a.clone()) }
@@ -4577,7 +4577,7 @@ test "X11 and Wayland snapshot modifiers on pointer down, move, up and scroll" {
         defer std.r#test.TempDir.close_quiet(move td)
         let src = td.join("pointer.c")?
         let bin = td.join("pointer.bin")?
-        std.sys.write_text(src, r##"#include "pkg/ui/linux/shell_linux.c"
+        std.sys.write_text(src, r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 // Drive the real event pump without a display. pump_x11 frees each event.
@@ -4676,7 +4676,7 @@ int main(void) {
 }
 "##)?
         let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-pthread", "-I.",
-            "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", src, "pkg/ui/linux/protocols_linux.c", "-lm", "-o", bin.clone()]
+            "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", src, "vendor/ui/linux/protocols_linux.c", "-lm", "-o", bin.clone()]
         for f in std.text.split_whitespace(flags.stdout) { argv.push(f.clone()) }
         let built = run(argv)?
         assert built.status is std.sys.Exit.Code { code: 0 }
@@ -4688,7 +4688,7 @@ int main(void) {
 test "Wayland pointer enter and X11 wheel report logical position before scrolling" {
     if std.os.target_os() != 0 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -4905,8 +4905,8 @@ int main(void) {
 
 test "X11 and Linux key repeat classification helpers match UI_MOD_REPEAT contract" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         let p_ix = x11.find("} else if (type == XCB_KEY_PRESS) {") ?? 0
         let r_ix = x11.find("} else if (type == XCB_KEY_RELEASE) {") ?? 0
         let f_ix = x11.find("} else if (type == XCB_FOCUS_IN || type == XCB_FOCUS_OUT) {") ?? 0
@@ -4951,7 +4951,7 @@ test "X11 and Linux key repeat classification helpers match UI_MOD_REPEAT contra
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "pkg/ui/ui_host_abi.h"
+#include "vendor/ui/ui_host_abi.h"
 
 #define UI_LINUX_INTERNAL static
 #define MOD_PRIMARY 1u
@@ -5290,8 +5290,8 @@ int main(void) {
 }
 test "Linux blood_ui_adopt rejects closing, dead, or live-poll shells without pre-commit mutation" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         assert sh_h.contains("#include <stdatomic.h>")
         assert sh_h.contains("atomic_bool   dead;")
         assert !sh_h.contains("bool          dead;")
@@ -5360,8 +5360,8 @@ test "Linux blood_ui_adopt rejects closing, dead, or live-poll shells without pr
     }
     if std.os.target_os() != 0u8 && std.os.target_os() != 1u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         assert sh_h.contains("atomic_bool   dead;")
         let wake_ix = c.find("static void wake_shell_for_close(void *ptr) {") ?? 0
         let wake_end = c.find("// Drain the pipe before clearing") ?? 0
@@ -5389,9 +5389,9 @@ test "Linux blood_ui_adopt rejects closing, dead, or live-poll shells without pr
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "pkg/ui/ui_ime.h"
-#include "pkg/ui/ui_inbox.h"
-#include "pkg/ui/ui_shell_core.h"
+#include "vendor/ui/ui_ime.h"
+#include "vendor/ui/ui_inbox.h"
+#include "vendor/ui/ui_shell_core.h"
 
 #define UI_LINUX_INTERNAL static
 #define UI_LINUX_HAS_ATSPI 1
@@ -5871,7 +5871,7 @@ int main(void) {
 test "Wayland applies the requested cursor on each pointer enter and uses only that enter serial" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -5995,7 +5995,7 @@ int main(void) {
 test "X11 cursor shapes cache the core font, handle errors, reset on adopt, and clean up" {
     if std.os.target_os() != 0 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 // Interpose only the XCB entry points exercised by x11_set_cursor and teardown_x11.
@@ -6466,7 +6466,7 @@ static int unmap_guarded(void *base, size_t size) {
 }
 #define mmap map_guarded
 #define munmap unmap_guarded
-#include "pkg/ui/linux/shell_linux.c"
+#include "vendor/ui/linux/shell_linux.c"
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
 
@@ -6590,7 +6590,7 @@ int main(void) {
 test "Linux dead keys and Compose sequences type the composed character on Wayland and X11" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -6817,7 +6817,7 @@ int main(void) {
 test "Linux Ctrl+Shift and Super+Shift chords report the active layout's unshifted base key" {
     if std.os.target_os() != 0 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -7020,7 +7020,7 @@ test "a Wayland window the compositor stops showing skips frames instead of acqu
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
         // A socket pair stands in for the compositor, and a counter for the GPU.
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <sys/socket.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -7437,7 +7437,7 @@ int main(void) {
 test "a Wayland window follows the scale of the outputs it is on, and forgets an unplugged one" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -7582,7 +7582,7 @@ int main(void) {
 test "Wayland display metrics swap scaled axes for quarter-turn transforms and reset on removal" {
     if std.os.target_os() != 0 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -7719,7 +7719,7 @@ int main(void) {
 test "the Wayland pointer leaving a window, or its mouse being unplugged, moves it off everything" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe: str = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -7867,7 +7867,7 @@ priv fn run_gpu_probe(probe: str) -> Option<std.sys.Output>
     for f in cflags { argv.push(f.clone()) }
     for f in wgpu_cf { argv.push(f.clone()) }
     argv.push(src)
-    argv.push("pkg/ui/linux/text_linux.c")
+    argv.push("vendor/ui/linux/text_linux.c")
     for a in wgpu_lf { argv.push(a.clone()) }
     for f in libs { argv.push(f.clone()) }
     for a in ["-lm", "-o", bin.clone()] { argv.push(a.clone()) }
@@ -7888,7 +7888,7 @@ static WGPUInstance count_create(const WGPUInstanceDescriptor *d) { created++; r
 static void count_release(WGPUInstance i) { released++; wgpuInstanceRelease(i); }
 #define wgpuCreateInstance count_create
 #define wgpuInstanceRelease count_release
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 int main(void) {
     UiGpu *first = ui_gpu_create(NULL, 32, 16, 1.0f);
@@ -7958,7 +7958,7 @@ static WGPUSurface fake_create_surface(WGPUInstance instance, const WGPUSurfaceD
 #define wgpuInstanceRelease count_release
 #define wgpuInstanceEnumerateAdapters fake_enumerate_adapters
 #define wgpuInstanceCreateSurface fake_create_surface
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 int main(void) {
     UiSurface xcb = {
@@ -8020,7 +8020,7 @@ static WGPUFuture pop_scope(WGPUDevice d, WGPUPopErrorScopeCallbackInfo i) { sco
 #define wgpuDeviceCreateBuffer create_buffer
 #define wgpuDevicePushErrorScope push_scope
 #define wgpuDevicePopErrorScope pop_scope
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 static uint8_t px[96 * 32 * 4];
 static bool lit(uint32_t x) { return px[(16 * 96 + x) * 4] > 128; }
@@ -8070,7 +8070,7 @@ static uint32_t adapter_dim, real_dim;
 static bool no_limits;
 // What the next object of a kind is asked for wrongly; staging counts down to the buffer it refuses.
 static struct { bool texture, view, group, readback; int staging; } refuse;
-static int scopes, textures, staged, readbacks, submits;
+static int scopes, textures, staged_count, readbacks, submits;
 static WGPUStatus adapter_limits(WGPUAdapter a, WGPULimits *lim) {
     if (no_limits) return WGPUStatus_Error;
     WGPUStatus st = wgpuAdapterGetLimits(a, lim);
@@ -8098,7 +8098,7 @@ static WGPUBindGroup create_group(WGPUDevice d, const WGPUBindGroupDescriptor *d
 static WGPUBuffer create_buffer(WGPUDevice d, const WGPUBufferDescriptor *desc) {
     WGPUBufferDescriptor bd = *desc;
     if (bd.usage & WGPUBufferUsage_MapWrite) {
-        staged++;
+        staged_count++;
         if (refuse.staging && --refuse.staging == 0) bd.size = 1uLL << 60;
     }
     if (bd.usage & WGPUBufferUsage_MapRead) {
@@ -8119,7 +8119,7 @@ static WGPUFuture pop_scope(WGPUDevice d, WGPUPopErrorScopeCallbackInfo i) { sco
 #define wgpuQueueSubmit queue_submit
 #define wgpuDevicePushErrorScope push_scope
 #define wgpuDevicePopErrorScope pop_scope
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 #define SIDE 32u
 static uint8_t red[(UI_MAX_IMAGE_DIM + 1u) * 4u], green[sizeof(red)], px[SIDE * SIDE * 4u], again[sizeof(px)];
@@ -8203,17 +8203,17 @@ int main(void) {
     adapter_dim = 0;
     UiGpu *g = ui_gpu_create(NULL, SIDE, SIDE, 1.0f);
     assert(g);
-    staged = 0;
+    staged_count = 0;
     uint32_t whole = ui_gpu_upload_image(g, 0, noise, sizeof(noise), SIDE, SIDE);
-    assert(whole && staged == 1);
+    assert(whole && staged_count == 1);
     draw_image(g, whole);
     submits = 0;
     assert(ui_gpu_read_pixels(g, px, sizeof(px)) == sizeof(px) && submits == 1);
     assert(memcmp(px, px + SIDE * 4u, SIDE * 4u) != 0);
     g->max_buffer = 5u * 256u;
-    staged = 0;
+    staged_count = 0;
     uint32_t split = ui_gpu_upload_image(g, 0, noise, sizeof(noise), SIDE, SIDE);
-    assert(split && staged == 7);
+    assert(split && staged_count == 7);
     draw_image(g, split);
     drop_readback_buf(g);
     submits = readbacks = 0;
@@ -8429,7 +8429,7 @@ static WGPUFuture count_pop(WGPUDevice d, WGPUPopErrorScopeCallbackInfo i) { sco
 #define wgpuQueueSubmit count_submit
 #define wgpuDevicePushErrorScope count_push
 #define wgpuDevicePopErrorScope count_pop
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 static bool gpu_lost_now(void) { return is_device_lost(active_gpu); }
 static WGPUDevice active_gpu_device(void) { return active_gpu->device; }
@@ -8650,7 +8650,7 @@ test "a Linux frame whose new glyphs overflow the atlas still draws all its text
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
         let probe = r##"#define _POSIX_C_SOURCE 200809L
 #include <assert.h>
-#include "pkg/ui/linux/ui_linux.h"
+#include "vendor/ui/linux/ui_linux.h"
 
 static int begins, resets;
 static bool begin_frame(UiText *t) {
@@ -8660,7 +8660,7 @@ static bool begin_frame(UiText *t) {
     return reset;
 }
 #define ui_text_begin_frame begin_frame
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 #define W 900u
 #define ROW 190u
@@ -8733,9 +8733,9 @@ int main(void) {
 
 test "X11 core keyboard mapping lookup and _XKB_RULES_NAMES parsing handle remapped non-ASCII keysyms" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let sh_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let sh_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         for row in [
             "XCB_MAPPING_NOTIFY", "XCB_MAPPING_KEYBOARD", "XCB_MAPPING_MODIFIER",
             "xcb_get_keyboard_mapping_reply(", "xcb_get_modifier_mapping_reply(",
@@ -9141,7 +9141,7 @@ int main(void) {
         let kbin: str = td.join(bin_name("kdsym"))?
         let ksrc: str = r##"#include <stdbool.h>
 #include <stdint.h>
-#include "pkg/ui/ui_host_abi.h"
+#include "vendor/ui/ui_host_abi.h"
 #define UI_LINUX_INTERNAL static
 #define MOD_PRIMARY 1u
 #define MOD_SHIFT 2u
@@ -9213,7 +9213,7 @@ int main(void) {
 test "Linux Ctrl and Super chords resolve non-Latin layouts via first Latin layout or evdev" {
     if std.os.target_os() != 0 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let sh = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let sh = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         let lo = sh.find("static bool linux_is_chord_scalar(") ?? 0
         let hi = sh.find("static inline uint32_t linux_key_event_mods(") ?? 0
         assert lo > 0
@@ -9384,10 +9384,10 @@ int main(void) {
 
 test "X11 configure size, WM_SIZE_HINTS, WM_CLASS, repaint drain latch, and Wayland frame guards" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let sh_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let sh_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
 
         // X11 ConfigureNotify uses the real drawable size without a PMinSize clamp.
         let cn_ix = x11.find("} else if (type == XCB_CONFIGURE_NOTIFY) {") ?? 0
@@ -9488,7 +9488,7 @@ test "X11 configure size, WM_SIZE_HINTS, WM_CLASS, repaint drain latch, and Wayl
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "pkg/ui/mac/ui_types.h"
+#include "vendor/ui/mac/ui_types.h"
 #define EV_RESIZE 2u
 "##
         src.push(x11[c1..c2])
@@ -9627,7 +9627,7 @@ int main(void) {
 }
 "##)
         std.sys.write_text(cpath, src)?
-        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", cpath, "-o", bpath.clone()]
+        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", cpath, "-o", bpath.clone()]
         if std.os.target_os() == 0u8 { argv.push("-lm") }
         let built = run(argv)?
         assert built.status is std.sys.Exit.Code { code: 0 }
@@ -9638,7 +9638,7 @@ int main(void) {
 
 test "X11 reads Xft.dpi display scale from RESOURCE_MANAGER and sizes initial windows in pixels" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let x11 = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let x11 = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
         let ox = x11.find("UI_LINUX_INTERNAL bool open_x11(") ?? 0
         let rd = x11.find("x11_read_display_scale(s->xcb,") ?? 0
         let cw = x11.find("x11_create_window(s, scr,") ?? 0
@@ -9646,7 +9646,7 @@ test "X11 reads Xft.dpi display scale from RESOURCE_MANAGER and sizes initial wi
         assert rd > ox
         assert cw > rd
         if std.os.target_os() != 0 { return }
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -9814,7 +9814,7 @@ int main(void) {
 test "X11 delivers FOCUS and BLUR for WHILE_GRABBED transitions while ignoring transient grabs" {
     if std.os.target_os() != 0 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -9907,7 +9907,7 @@ static int probe_clock_gettime(clockid_t, struct timespec *ts) {
 
 #undef _POSIX_C_SOURCE
 #define clock_gettime probe_clock_gettime
-#include "pkg/ui/linux/shell_linux.c"
+#include "vendor/ui/linux/shell_linux.c"
 #undef clock_gettime
 #include <assert.h>
 
@@ -10479,7 +10479,7 @@ int main(void) {
 
 test "X11 clears hover on LeaveNotify except while dragging button 1 or during a grab" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let x11 = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let x11 = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
         let ox = x11.find("UI_LINUX_INTERNAL bool open_x11(") ?? 0
         assert ox > 0
         let im_rel = x11[ox..x11.len()].find("if (!s->ignores_mouse) {") ?? 0
@@ -10490,7 +10490,7 @@ test "X11 clears hover on LeaveNotify except while dragging button 1 or during a
         let mask_body = x11[im..(im + end_rel)].clone()
         assert mask_body.contains("XCB_EVENT_MASK_LEAVE_WINDOW")
         if std.os.target_os() != 0 { return }
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -10603,7 +10603,7 @@ int main(void) {
 test "X11 emits EV_MODS on modifier-only press, release, and focus transitions" {
     if std.os.target_os() != 0 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 
 void ui_gpu_resize(UiGpu *, uint32_t, uint32_t, float) {}
@@ -10763,10 +10763,10 @@ int main(void) {
 
 test "Linux shell lowers IconRun entries to centered TextRuns with safe clip/text budgets and glyph-first priority" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let sh_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let ui_h: str = std.sys.Fs.read_text("pkg/ui/linux/ui_linux.h")?
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
+        let sh_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let ui_h: str = std.sys.Fs.read_text("vendor/ui/linux/ui_linux.h")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
 
         assert !sh_c.contains("caps |= UI_CAP_ICONS") && sh_c.contains("`UI_CAP_ICONS` stays unset")
         assert sh_h.contains("TextRun  *icon_runs;") && sh_h.contains("uint8_t  *icon_text;") && sh_h.contains("ClipRect *icon_clips;")
@@ -10819,10 +10819,10 @@ test "Linux shell lowers IconRun entries to centered TextRuns with safe clip/tex
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pkg/ui/ui_host_abi.h"
-#include "pkg/ui/ui_clips.h"
-#include "pkg/ui/ui_ime.h"
-#include "pkg/ui/ui_icons.h"
+#include "vendor/ui/ui_host_abi.h"
+#include "vendor/ui/ui_clips.h"
+#include "vendor/ui/ui_ime.h"
+#include "vendor/ui/ui_icons.h"
 
 #ifndef UI_RUN_TRIM_CAP
 #define UI_RUN_TRIM_CAP 4u
@@ -11059,7 +11059,7 @@ int main(void) {
 }
 "##)
         std.sys.write_text(cpath, src)?
-        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", cpath, "-o", bpath.clone()]
+        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", cpath, "-o", bpath.clone()]
         if std.os.target_os() == 0u8 { argv.push("-lm") }
         let built = run(argv)?
         assert built.status is std.sys.Exit.Code { code: 0 }
@@ -11070,7 +11070,7 @@ int main(void) {
 
 test "wgpu_linux.c width cache hashes deterministic owner ids and values rather than pointer addresses" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let gpu = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
+        let gpu = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
         let helper_ix = gpu.find("static uint64_t ui_measure_fnv1a(") ?? 0
         let helper_end = gpu.find("#if UI_LINUX_MEASURE_DIRECT_HB\nUI_LINUX_DEP_LIB") ?? 0
         assert helper_ix > 0 && helper_end > helper_ix
@@ -11190,7 +11190,7 @@ int main(void) {
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 static uint64_t g_shape_calls = 0uLL;
 static const float g_px_per_byte = 8.0f;
@@ -11324,7 +11324,7 @@ int main(void) {
         std.sys.write_text(mpath, msrc)?
         let margv: Vec<str> = [
             cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", mpath, "-o", mbin.clone(),
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", mpath, "-o", mbin.clone(),
         ]
         if std.os.target_os() == 0 { margv.push("-lm") }
         let mbuilt = run(margv)?
@@ -11352,7 +11352,7 @@ static void count_hb_shape(
     hb_shape(font, buf, f, nf);
 }
 #define hb_shape count_hb_shape
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 #if !UI_LINUX_MEASURE_DIRECT_HB
 #error "run_gpu_probe must compile the direct HarfBuzz measurement path"
@@ -11491,7 +11491,7 @@ test "Linux shell initializes theme_light from UI_WINDOW_LIGHT and forwards them
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
         let probe = r##"#define UI_LINUX_HAS_WGPU 1
-#include "pkg/ui/linux/shell_linux.c"
+#include "vendor/ui/linux/shell_linux.c"
 
 static int dummy_gpu;
 static int theme_calls;
@@ -11550,7 +11550,7 @@ test "Linux wgpu renderer clears opaque frames to the active dark or light theme
         let probe = r##"#define _POSIX_C_SOURCE 200809L
 #include <assert.h>
 #include <stdlib.h>
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 
 static bool near_u8(uint8_t got, uint8_t want) {
     return abs((int)got - (int)want) <= 1;
@@ -11604,7 +11604,7 @@ test "Linux sharp translucent quads avoid overlap and gap seams across fractiona
         let probe = r##"#define _POSIX_C_SOURCE 200809L
 #include <assert.h>
 #include <stdlib.h>
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 static QuadInst sq(float x, float y, float w, float h, float a) {
     _Float16 f = (_Float16)a;
     return (QuadInst){ .rect = { x, y, w, h }, .fill = { f, f, f, f } };
@@ -11687,11 +11687,11 @@ int main(void) {
 test "Linux pointer button codes map Wayland/X11 buttons onto UI_BUTTON_* bits and push_point carries them with modifiers" {
     assert ui.engine.BUTTON_SHIFT == 16u32 && ui.engine.BUTTON_MASK == 0x00030000u32
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let abi: str = std.sys.Fs.read_text("pkg/ui/ui_host_abi.h")?
-        let sh_h: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.h")?
-        let c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let abi: str = std.sys.Fs.read_text("vendor/ui/ui_host_abi.h")?
+        let sh_h: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.h")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
         for row in [
             "#define UI_BUTTON_LEFT    0u",
             "#define UI_BUTTON_RIGHT   1u",
@@ -11732,7 +11732,7 @@ test "Linux pointer button codes map Wayland/X11 buttons onto UI_BUTTON_* bits a
         let c_src: str = r##"#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include "pkg/ui/ui_host_abi.h"
+#include "vendor/ui/ui_host_abi.h"
 
 _Static_assert(UI_BUTTON_LEFT == 0u, "UI_BUTTON_LEFT");
 _Static_assert(UI_BUTTON_RIGHT == 1u, "UI_BUTTON_RIGHT");
@@ -11767,7 +11767,7 @@ int main(void) {
 }
 "##)
         std.sys.write_text(cpath, c_src)?
-        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", cpath, "-o", bpath.clone()]
+        let argv: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", cpath, "-o", bpath.clone()]
         let built = run(argv)?
         assert built.status is std.sys.Exit.Code { code: 0 }
         let ran = run([bpath])?
@@ -11783,7 +11783,7 @@ test "Linux wgpu renderer grows image instance buffer past 1024 and handles cap 
 #include <stdlib.h>
 #include <string.h>
 #include <webgpu/webgpu.h>
-#include "pkg/ui/mac/ui_types.h"
+#include "vendor/ui/mac/ui_types.h"
 
 static int fail_calloc, fail_stor, fail_bg, fail_stage, stor_creates, counting;
 static void *hook_calloc(size_t n, size_t sz) {
@@ -11808,7 +11808,7 @@ static WGPUBindGroup hook_create_bg(WGPUDevice d, const WGPUBindGroupDescriptor 
 }
 #define wgpuDeviceCreateBuffer hook_create_buf
 #define wgpuDeviceCreateBindGroup hook_create_bg
-#include "pkg/ui/linux/wgpu_linux.c"
+#include "vendor/ui/linux/wgpu_linux.c"
 #undef calloc
 #undef wgpuDeviceCreateBuffer
 #undef wgpuDeviceCreateBindGroup

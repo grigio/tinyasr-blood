@@ -72,7 +72,7 @@ test "Window.panel_has_key_focus forwards without CAP_PANEL_ORIGIN" {
 
 namespace ui.linux_shell_tests
 
-priv const WL_PEER_WIRE_C: str = r##"#include "pkg/ui/linux/shell_linux.c"
+priv const WL_PEER_WIRE_C: str = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <sys/socket.h>
 
@@ -391,7 +391,7 @@ int main(void) {
 test "blood_linux_wake_ui wakes 0-window blood_ui_wait and survives protocol-only and non-blocking polls" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let probe = r##"#include "pkg/ui/linux/shell_linux.c"
+        let probe = r##"#include "vendor/ui/linux/shell_linux.c"
 #include <assert.h>
 #include <time.h>
 
@@ -475,7 +475,7 @@ priv fn wl_clip_stub_source(wl: str, pre_wl: str) -> str {
 test "Wayland clipboard send snapshots under lock and sibling reads and clears stay synchronized" {
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let wl = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
+        let wl = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
         let pre = r##"
 static pthread_mutex_t *g_target_mu;
 static thread_local int g_mu_depth;

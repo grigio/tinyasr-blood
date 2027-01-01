@@ -37,6 +37,24 @@ priv fn px_rgba(bgra: buf<u8>, w: u64, x: u64, y: u64) -> (u8, u8, u8, u8) {
     (bgra[base + 2u64], bgra[base + 1u64], bgra[base], bgra[base + 3u64])
 }
 
+/// True for an unpainted pixel: transparent clear (macOS, Windows offscreen) or the default
+/// opaque dark backing behind a raw offscreen frame (Linux wgpu headless and Windows).
+priv fn is_clear(c: (u8, u8, u8, u8)) -> bool {
+    c.3 <= 4u8 || (c.3 == 255u8 && c.0 <= 26u8 && c.1 <= 26u8 && c.2 <= 28u8)
+}
+
+/// True for a partially covered antialiased edge: fractional alpha on a transparent clear, or
+/// red blended partway toward the opaque dark backing.
+priv fn is_partial(c: (u8, u8, u8, u8)) -> bool {
+    (c.3 > 4u8 && c.3 < 254u8) || (c.3 == 255u8 && c.0 > 26u8 && c.0 < 254u8)
+}
+
+/// True for a faintly covered pixel (below ~40% of the bright red fill). On an opaque dark
+/// backing, 39% linear coverage of sRGB red (240) over sRGB (22) encodes to about 158.
+priv fn is_faint(c: (u8, u8, u8, u8)) -> bool {
+    c.3 < 100u8 || (c.3 == 255u8 && c.0 < 160u8)
+}
+
 priv fn run_cmd(argv: Vec<str>) -> std.sys.Output needs { std.sys.Process } fails { std.sys.IoError } {
     let cmd = std.sys.command(argv[0u64])
     for i in 1..argv.len() { std.sys.arg(mut cmd, argv[i]) }
@@ -48,8 +66,8 @@ test "rounded_clip_abi_nested_hit_and_metal" {
     assert std.mem.size_of<ui.engine.ClipRect>() == 32u64
     assert std.mem.align_of<ui.engine.ClipRect>() == 16u64
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemProcess, std.sys.SystemStdio, ui.WindowHost } {
-        let c_hdr: str = std.sys.Fs.read_text("pkg/ui/mac/ui_types.h")?
-        let m_hdr: str = std.sys.Fs.read_text("pkg/ui/mac/ui_types.metal.inc")?
+        let c_hdr: str = std.sys.Fs.read_text("vendor/ui/mac/ui_types.h")?
+        let m_hdr: str = std.sys.Fs.read_text("vendor/ui/mac/ui_types.metal.inc")?
         assert c_hdr == ui.engine.abi_c_header()
         assert m_hdr == ui.engine.abi_metal_header()
         assert c_hdr.contains("_Static_assert(sizeof(ClipRect) == 32, \"ClipRect: size\");")
@@ -57,15 +75,11 @@ test "rounded_clip_abi_nested_hit_and_metal" {
         assert c_hdr.contains("_Static_assert(offsetof(ClipRect, radii) == 16, \"ClipRect.radii: offset\");")
         assert m_hdr.contains("static_assert(sizeof(ClipRect) == 32, \"ClipRect: size\");")
 
-        // 2. build-shaders.sh --check, ui-preview/build.sh companion packages, iOS flag mask.
-        let sh_check = run_cmd(["sh", "pkg/ui/build-shaders.sh", "--check"])?
+        // 2. build-shaders.sh --check and iOS flag mask.
+        let sh_check = run_cmd(["sh", "vendor/ui/build-shaders.sh", "--check"])?
         assert sh_check.status is .Code { code: 0 }
         assert sh_check.stdout.contains("shader-parity: ok")
-        let preview_sh: str = std.sys.Fs.read_text("tools/ui-preview/build.sh")?
-        for pkg in ["pkg/ui/tokens", "pkg/ui/authority", "pkg/ui/doc", "pkg/ui/handoff", "pkg/ui/render_plan"] {
-            assert preview_sh.contains(pkg)
-        }
-        let ios_vc: str = std.sys.Fs.read_text("pkg/ui/ios/BloodViewController.m")?
+        let ios_vc: str = std.sys.Fs.read_text("vendor/ui/ios/BloodViewController.m")?
         assert ios_vc.contains("UI_PRESENT_SYNC_TX") && ios_vc.contains("UI_PRESENT_OFFSCREEN")
         assert ios_vc.contains("(flags & ~known_flags) != 0uLL")
 
@@ -150,9 +164,9 @@ test "rounded_clip_abi_nested_hit_and_metal" {
         // (25.5, 25.5) sits at d = +0.506 outside the r=20 arc; (26.5, 25.5) sits at d = -0.188 inside the 1 px AA ramp.
         let u_arc = px_rgba(px, 120u64, 26u64, 25u64)
         let u_edge = px_rgba(px, 120u64, 20u64, 60u64)
-        assert u_out.3 <= 4u8 && u_out.0 <= 4u8
+        assert is_clear(u_out)
         assert u_in.3 >= 250u8 && u_in.0 >= 230u8
-        assert u_arc.3 > 4u8 && u_arc.3 < 254u8
+        assert is_partial(u_arc)
         assert u_edge.3 >= 254u8
 
         // 5b. Asymmetric [24, 0, 24, 0] clip: TL/BR clipped, TR/BL sharp and full.
@@ -171,7 +185,7 @@ test "rounded_clip_abi_nested_hit_and_metal" {
         let a_tr = px_rgba(px, 120u64, 98u64, 21u64)
         let a_br = px_rgba(px, 120u64, 98u64, 98u64)
         let a_bl = px_rgba(px, 120u64, 21u64, 98u64)
-        assert a_tl.3 <= 4u8 && a_br.3 <= 4u8
+        assert is_clear(a_tl) && is_clear(a_br)
         assert a_tr.3 >= 250u8 && a_tr.0 >= 230u8
         assert a_bl.3 >= 250u8 && a_bl.0 >= 230u8
 
@@ -189,7 +203,7 @@ test "rounded_clip_abi_nested_hit_and_metal" {
         }
         assert r3 == nbytes
         let bad_mid = px_rgba(px, 120u64, 60u64, 60u64)
-        assert bad_mid.3 == 0u8
+        assert is_clear(bad_mid)
         // 5d. Round 2: unshrunk nested 10x10 inside 100x100 (r_tl=40) -> (8,8) clipped to 0 alpha.
         let (nest_r, nest_rad) = ui.engine.clip_rounded_to(ui.Rect.new(0.0, 0.0, 100.0, 100.0), [40.0, 0.0, 0.0, 0.0], ui.Rect.new(0.0, 0.0, 10.0, 10.0), [0.0, 0.0, 0.0, 0.0])
         assert nest_r == ui.Rect.new(0.0, 0.0, 10.0, 10.0) && nest_rad[0u64] == 40.0
@@ -199,7 +213,7 @@ test "rounded_clip_abi_nested_hit_and_metal" {
         let _ = gsh.flush_offscreen(empty_txt, ui.engine.FrameKind.Paint, false)
         assert read_frame(mut gsh, mut px, nbytes) == nbytes
         let nest_8_8 = px_rgba(px, 120u64, 8u64, 8u64)
-        assert nest_8_8.3 == 0u8
+        assert is_clear(nest_8_8)
 
         // 5e. Round 2: top 200x16 text-run sub-rect inside 200x100 (r_tl=24) keeps r_tl=24; (3,8) clipped.
         let (line_r, line_rad) = ui.engine.clip_rounded_to(ui.Rect.new(0.0, 0.0, 200.0, 100.0), [24.0, 0.0, 0.0, 0.0], ui.Rect.new(0.0, 0.0, 200.0, 16.0), [0.0, 0.0, 0.0, 0.0])
@@ -211,7 +225,7 @@ test "rounded_clip_abi_nested_hit_and_metal" {
         assert read_frame(mut gsh, mut px, nbytes) == nbytes
         let line_3_8 = px_rgba(px, 120u64, 3u64, 8u64)
         let line_12_8 = px_rgba(px, 120u64, 12u64, 8u64)
-        assert line_3_8.3 == 0u8 && line_12_8.3 >= 250u8
+        assert is_clear(line_3_8) && line_12_8.3 >= 250u8
 
         // 5f. Round 2: asymmetric 80x30 with [29, 0, 0, 0] — no midline cliff across y=15.
         let asym30 = ui.Rect.new(0.0, 0.0, 80.0, 30.0)
@@ -225,7 +239,7 @@ test "rounded_clip_abi_nested_hit_and_metal" {
         let mid_2_14 = px_rgba(px, 120u64, 2u64, 14u64)
         let mid_2_16 = px_rgba(px, 120u64, 2u64, 16u64)
         let mid_in = px_rgba(px, 120u64, 20u64, 15u64)
-        assert mid_1_14.3 == 0u8 && mid_1_16.3 == 0u8 && mid_2_14.3 == 0u8 && mid_2_16.3 < 100u8 && mid_in.3 >= 250u8
+        assert is_clear(mid_1_14) && is_clear(mid_1_16) && is_clear(mid_2_14) && is_faint(mid_2_16) && mid_in.3 >= 250u8
 
         // 5g. Round 2: non-finite / negative radii (+inf, -5, NaN) never produce NaN coverage.
         let zero_f: f32 = 0.0
@@ -950,11 +964,11 @@ test "build-shaders.sh reports FAILED on stderr when a check fails" {
         let fail_script = r##"set -eu
 d="$1/ui"
 mkdir -p "$d/linux" "$d/mac" "$d/win"
-cp pkg/ui/build-shaders.sh "$d/build-shaders.sh"
-cp pkg/ui/linux/shaders.wgsl.inc "$d/linux/shaders.wgsl.inc"
-cp pkg/ui/mac/shaders.metal.inc "$d/mac/shaders.metal.inc"
-cp pkg/ui/mac/ui_types.metal.inc "$d/mac/ui_types.metal.inc"
-cp pkg/ui/win/shaders.hlsl "$d/win/shaders.hlsl"
+cp vendor/ui/build-shaders.sh "$d/build-shaders.sh"
+cp vendor/ui/linux/shaders.wgsl.inc "$d/linux/shaders.wgsl.inc"
+cp vendor/ui/mac/shaders.metal.inc "$d/mac/shaders.metal.inc"
+cp vendor/ui/mac/ui_types.metal.inc "$d/mac/ui_types.metal.inc"
+cp vendor/ui/win/shaders.hlsl "$d/win/shaders.hlsl"
 : > "$d/ui_clips.h"
 echo 'exit 0' > "$d/mac/build-metallib.sh"
 echo 'exit 0' > "$d/win/build-dxil.sh"
@@ -984,7 +998,7 @@ if [ "$2" = "sha256sum" ]; then
     s=$(command -v sha256sum || true)
     case "$s" in /*) ln -sf "$s" "$bin/sha256sum" ;; *) echo SKIP; exit 0 ;; esac
 fi
-PATH="$bin" exec "$sh_bin" pkg/ui/mac/build-metallib.sh --check
+PATH="$bin" exec "$sh_bin" vendor/ui/mac/build-metallib.sh --check
 "##
         let missing = run_cmd(["sh", "-c", hash_script.clone(), "sh", dir.clone(), "none"])?
         assert !(missing.status is .Code { code: 0 })

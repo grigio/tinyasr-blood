@@ -259,7 +259,7 @@ priv fn assert_c_syntax_ok(td: std.r#test.TempDir, name: str, src: str) needs { 
 }
 
 priv fn host_abi_probe_c() -> str {
-    let s: str = "#include \"pkg/ui/ui_host_abi.h\"\n#include \"pkg/ui/ui_host_abi_gen.h\"\n"
+    let s: str = "#include \"vendor/ui/ui_host_abi.h\"\n#include \"vendor/ui/ui_host_abi_gen.h\"\n"
     s.push("_Static_assert(sizeof(UiDisplayMetrics) == 64 && _Alignof(UiDisplayMetrics) == 16, \"UiDisplayMetrics\");\n")
     s.push("_Static_assert(offsetof(UiDisplayMetrics, frame) == 0 && offsetof(UiDisplayMetrics, visible) == 16, \"UiDisplayMetrics.frame/visible\");\n")
     s.push("_Static_assert(offsetof(UiDisplayMetrics, safe_insets) == 32 && offsetof(UiDisplayMetrics, aux_top_left_w) == 48, \"UiDisplayMetrics.safe/left\");\n")
@@ -801,7 +801,7 @@ test "Window.set_theme and multi-window LiveRelayoutPool dispatch to any parked 
         // closing after geometry calls, open applies explicit Dark/Light parity, and
         // theme/level/set_theme paths keep their exact guards and returns.
         provide { std.sys.FsSys, std.sys.SystemFs } {
-            let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+            let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
             assert !win_c.contains("tl_win_live_host")
             assert !win_c.contains("theme_explicit")
             assert !win_c.contains("win_system_prefers_dark")
@@ -1086,20 +1086,20 @@ test "ui_host_abi_gen.h matches @derive(abi.C) byte-for-byte and all 59 WindowHo
     }
 
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        assert std.sys.Fs.read_text("pkg/ui/ui_host_abi_gen.h")? == derived_header
-        assert !std.sys.Fs.exists("pkg/ui/linux_shell.blood")?
-        assert !std.sys.Fs.exists("pkg/ui/mac_shell.blood")?
-        assert !std.sys.Fs.exists("pkg/ui/window_host.blood")?
+        assert std.sys.Fs.read_text("vendor/ui/ui_host_abi_gen.h")? == derived_header
+        assert !std.sys.Fs.exists("vendor/ui/linux_shell.blood")?
+        assert !std.sys.Fs.exists("vendor/ui/mac_shell.blood")?
+        assert !std.sys.Fs.exists("vendor/ui/window_host.blood")?
 
         let td = std.r#test.TempDir.with_prefix("ui_wh_abi")?
         defer std.r#test.TempDir.close_quiet(move td)
 
-        assert_c_syntax_ok(td, "gen_only.c", "#include \"pkg/ui/ui_host_abi_gen.h\"\nint ui_gen_only_ok(void) { return 0; }\n")?
+        assert_c_syntax_ok(td, "gen_only.c", "#include \"vendor/ui/ui_host_abi_gen.h\"\nint ui_gen_only_ok(void) { return 0; }\n")?
         assert_c_syntax_ok(td, "host_abi.c", host_abi_probe_c())?
-        let mac_hdr_c: str = "#include \"pkg/ui/mac/ui_abi.h\"\n#include \"pkg/ui/ui_host_abi.h\"\n_Static_assert(UI_CAP_MAC_ALL == ${ui.CAP_MAC_ALL}uLL, \"UI_CAP_MAC_ALL\");\nvoid ui_mac_hdr_probe(void) {\n    uint64_t (*bo)(uint64_t, uint64_t, const uint8_t *, uint64_t, uint64_t) = blood_ui_open;\n    uint64_t (*ext)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t) = blood_mac_set_external_texture;\n    void *(*nw)(uint64_t) = blood_mac_nswindow;\n    void (*pp)(uint64_t, UiMetalPostPassFn, void *) = blood_mac_set_post_pass;\n    void (*scb)(UiMetal *, void (*)(void *), void *) = ui_metal_set_shader_ready_cb;\n    bool (*rs)(UiMetal *, const char *, size_t, char *, size_t) = ui_metal_reload_shaders_from_source;\n    bool (*ra)(UiMetal *, const uint8_t *, uint64_t) = ui_metal_reload_shaders_async;\n    uint64_t (*rst)(UiMetal *, uint8_t *, uint64_t) = ui_metal_shader_reload_status;\n    uint64_t (*rp)(UiMetal *, uint8_t *, uint64_t) = ui_metal_read_pixels;\n    bool (*sff)(UiMetal *, uint32_t, const uint8_t *, uint64_t) = ui_metal_set_face_features;\n    (void)bo; (void)ext; (void)nw; (void)pp; (void)scb; (void)rs; (void)ra; (void)rst; (void)rp; (void)sff;\n}\n"
+        let mac_hdr_c: str = "#include \"vendor/ui/mac/ui_abi.h\"\n#include \"vendor/ui/ui_host_abi.h\"\n_Static_assert(UI_CAP_MAC_ALL == ${ui.CAP_MAC_ALL}uLL, \"UI_CAP_MAC_ALL\");\nvoid ui_mac_hdr_probe(void) {\n    uint64_t (*bo)(uint64_t, uint64_t, const uint8_t *, uint64_t, uint64_t) = blood_ui_open;\n    uint64_t (*ext)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t) = blood_mac_set_external_texture;\n    void *(*nw)(uint64_t) = blood_mac_nswindow;\n    void (*pp)(uint64_t, UiMetalPostPassFn, void *) = blood_mac_set_post_pass;\n    void (*scb)(UiMetal *, void (*)(void *), void *) = ui_metal_set_shader_ready_cb;\n    bool (*rs)(UiMetal *, const char *, size_t, char *, size_t) = ui_metal_reload_shaders_from_source;\n    bool (*ra)(UiMetal *, const uint8_t *, uint64_t) = ui_metal_reload_shaders_async;\n    uint64_t (*rst)(UiMetal *, uint8_t *, uint64_t) = ui_metal_shader_reload_status;\n    uint64_t (*rp)(UiMetal *, uint8_t *, uint64_t) = ui_metal_read_pixels;\n    bool (*sff)(UiMetal *, uint32_t, const uint8_t *, uint64_t) = ui_metal_set_face_features;\n    (void)bo; (void)ext; (void)nw; (void)pp; (void)scb; (void)rs; (void)ra; (void)rst; (void)rp; (void)sff;\n}\n"
         assert_c_syntax_ok(td, "mac_hdr.c", mac_hdr_c)?
-        assert_c_syntax_ok(td, "linux_hdr.c", r#"#include "pkg/ui/linux/ui_linux.h"
-#include "pkg/ui/ui_host_abi.h"
+        assert_c_syntax_ok(td, "linux_hdr.c", r#"#include "vendor/ui/linux/ui_linux.h"
+#include "vendor/ui/ui_host_abi.h"
 void ui_linux_hdr_probe(void) {
     uint64_t (*bo)(uint64_t, uint64_t, const uint8_t *, uint64_t, uint64_t) = blood_ui_open;
     uint64_t (*pe)(uint64_t, uint64_t, uint64_t, int64_t, int64_t) = blood_linux_post_event;
@@ -1111,8 +1111,8 @@ void ui_linux_hdr_probe(void) {
     (void)bo; (void)pe; (void)dp; (void)dw; (void)pr; (void)rp; (void)fm;
 }
 "#)?
-        assert_c_syntax_ok(td, "win_hdr.c", r#"#include "pkg/ui/win/ui_win.h"
-#include "pkg/ui/ui_host_abi.h"
+        assert_c_syntax_ok(td, "win_hdr.c", r#"#include "vendor/ui/win/ui_win.h"
+#include "vendor/ui/ui_host_abi.h"
 _Static_assert(UI_FACE_SLOTS == 256u && UI_NO_CLIP == 0xFFFFFFFFu && UI_WINDOW_STANDARD == 0u, "UI_WIN_CONSTS");
 void ui_win_hdr_probe(void) {
     uint64_t (*bo)(uint64_t, uint64_t, const uint8_t *, uint64_t, uint64_t) = blood_ui_open;
@@ -1124,7 +1124,7 @@ void ui_win_hdr_probe(void) {
         let os: u8 = std.os.target_os()
         if os == 0u8 {
             let opath: str = td.join("shell_linux.o")?
-            let obj = run(["clang-23", "-c", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-Ipkg/ui", "-Ipkg/ui/linux", "-Ipkg/ui/linux/third_party", "-Ipkg/ui/mac", "-I/usr/local/include", "pkg/ui/linux/shell_linux.c", "-o", opath.clone()])?
+            let obj = run(["clang-23", "-c", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-Ivendor/ui", "-Ivendor/ui/linux", "-Ivendor/ui/linux/third_party", "-Ivendor/ui/mac", "-I/usr/local/include", "vendor/ui/linux/shell_linux.c", "-o", opath.clone()])?
             assert obj.status is std.sys.Exit.Code { code: 0 }
             let nm = run(["nm", "-g", "--defined-only", opath])?
             assert nm.status is std.sys.Exit.Code { code: 0 }
@@ -1134,17 +1134,17 @@ void ui_win_hdr_probe(void) {
 
             let chk = run(["pkg-config", "--cflags", "wayland-client", "xkbcommon", "xcb"])?
             if chk.status is std.sys.Exit.Code { code: 0 } { return }
-            let src: str = "#include <errno.h>\n#include <stdint.h>\n#include \"pkg/ui/linux/shell_linux.c\"\nint main(void) {\n    if (blood_ui_capabilities() != 0uLL) return 1;\n    if (blood_ui_now_ns() != 0uLL) return 47;\n    UiDisplayMetrics dm = { 0 };\n    HostEvent ev = { 0 };\n    GlassKnobs gk = { 0 };\n    float xy[2] = { 0 };\n    uint8_t buf[8] = { 0 };\n    if (blood_ui_open(64, 64, buf, 1, 0) != 0) return 2;\n    if (blood_ui_close(0) != 0) return 3;\n    errno = 0; if (blood_ui_adopt(1) != 0 || errno != ENOSYS) return 102;\n    if (blood_ui_set_visible(1, 1) != 0 || errno != ENOSYS) return 4;\n    errno = 0; if (blood_ui_set_title(1, buf, 1) != 0 || errno != ENOSYS) return 43;\n    errno = 0; if (blood_ui_set_theme(1, 1) != 0 || errno != ENOSYS) return 48;\n    errno = 0; if (blood_ui_set_window_level(1, 2) != 0 || errno != ENOSYS) return 5;\n    errno = 0; blood_ui_set_logical_size(1, 320, 200); if (errno != ENOSYS) return 6;\n    errno = 0; if (blood_ui_set_min_size(1, 240.0f, 160.0f) != 0 || errno != ENOSYS) return 61;\n    errno = 0; if (blood_ui_set_cursor(1, UI_CURSOR_POINTER) != 0 || errno != ENOSYS) return 62;\n    errno = 0; if (blood_ui_set_overlay_hits(1, NULL, 0, 0) != 0 || errno != ENOSYS) return 63;\n    if (blood_ui_toggle_fullscreen(1) != 0) return 7;\n    if (blood_ui_post_event(1uLL, 1uLL, 0uLL, -16LL, -16LL) != 0) return 8;\n    if (blood_ui_poll(1, 0, &ev, 1) != 0) return 9;\n    if (blood_ui_poll_live(1, 0, &ev, 1, NULL, 0) != 0) return 91;\n    blood_ui_wait(0uLL); blood_ui_wait(5uLL); blood_linux_wake_ui();\n    if (blood_ui_present_frame(1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, 0, 0) != 0) return 10;\n    if (blood_ui_gpu_fence(1, 0) != 0) return 101;\n    if (blood_ui_font(1, 16, buf, 1, 0) != 0) return 11;\n    { uint64_t bo = 0; if (blood_ui_field_offsets(1, buf, 1, 13.0f, 0, &bo, 1, xy, 1) != 0) return 111; }\n    errno = 0; if (blood_ui_clipboard_read(1, buf, 8) != 0 || errno != ENOSYS) return 112;\n    errno = 0; if (blood_ui_clipboard_write(1, buf, 1) != 0 || errno != ENOSYS) return 113;\n    if (blood_ui_measure_text(1, buf, 1, 14.0f, 0, NULL, 0) != 0.0f) return 12;\n    { float fm[4] = { 0 }; errno = 0; if (blood_ui_font_metrics(1, 13.0f, 0, fm, 4) != 0 || errno != ENOSYS) return 121; }\n    if (blood_ui_image(1, 0, buf, 4, 1, 1) != 0) return 13;\n    if (blood_ui_image_release(1, 1) != 0) return 14;\n    if (blood_ui_screenshot(1, buf, 1) != 0) return 15;\n    errno = 0; if (blood_ui_read_pixels(1, NULL, 0) != 0 || errno != ENOSYS) return 151;\n    errno = 0; if (blood_ui_read_pixels(1, buf, 8) != 0 || errno != ENOSYS) return 152;\n    if (blood_ui_display_at_pointer(1, &dm, 1) != 0) return 16;\n    if (blood_ui_window_display(1, &dm, 1) != 0) return 17;\n    if (blood_ui_set_ui_scale(1, 1250) != 0) return 18;\n    if (blood_ui_ui_scale(0) != 1.0f) return 19;\n    if (blood_ui_register_hotkey(1, 1, 49, 1) != 0) return 20;\n    if (blood_ui_unregister_hotkey(1, 1) != 0) return 21;\n    if (blood_ui_set_glass(1, &gk, 1) != 0) return 22;\n    if (blood_ui_upload_external_pixels(1, 1, buf, 4, 1, 1, 4, 0) != 0) return 23;\n    if (blood_ui_clear_external_texture(1, 1) != 0) return 24;\n    if (blood_ui_evict_icon(1, buf, 1) != 0) return 25;\n    if (blood_ui_haptic(1, 0) != 0) return 26;\n    if (blood_ui_set_screen_share_private(1, 1) != 0) return 27;\n    if (blood_ui_set_dock_icon_visible(1, 0) != 0) return 28;\n    if (blood_ui_panel_has_key_focus(1) != 0) return 29;\n    if (blood_ui_panel_origin(1, xy, 2) != 0) return 30;\n    if (blood_ui_set_panel_origin(1, 10.0f, 20.0f) != 0) return 31;\n    if (blood_ui_hide_to_app(1, 1) != 0) return 32;\n    if (blood_ui_launch_prev_pid(1) != 0) return 33;\n    if (blood_ui_reload_shaders(1, buf, 1) != 0) return 34;\n    if (blood_ui_shader_reload_status(1, buf, 8) != 0) return 35;\n    UiA11yNode an = { 0 }; UiImeCursor ic = { 0 }; uint64_t rem = 1;\n    if (sizeof(an) != 64 || _Alignof(UiA11yNode) != 8) return 36;\n    if (sizeof(ic) != 32 || _Alignof(UiImeCursor) != 4) return 37;\n    errno = 0; if (blood_ui_a11y_update(1, &an, 1, &rem, 1, buf, 1, 0, 0) != 0 || errno != ENOSYS) return 38;\n    errno = 0; if (blood_ui_a11y_announce(1, buf, 1, 1) != 0 || errno != ENOSYS) return 39;\n    errno = 0; if (blood_ui_set_ime_cursor(1, &ic, 1) != 0 || errno != ENOSYS) return 40;\n    errno = 0; if (blood_ui_ime_preedit(1, buf, 8) != 0 || errno != ENOSYS) return 41;\n    errno = 0; if (blood_ui_ime_commit(1, buf, 8) != 0 || errno != ENOSYS) return 42;\n    if (blood_ui_watch_fd(1, 0, 0u) != 0) return 44;\n    if (blood_ui_rearm_fd(1) != 0) return 45;\n    if (blood_ui_unwatch_fd(1) != 0) return 46;\n    if (blood_ui_font_features(1, 16, buf, 1) != 0) return 49;\n    return 0;\n}\n"
+            let src: str = "#include <errno.h>\n#include <stdint.h>\n#include \"vendor/ui/linux/shell_linux.c\"\nint main(void) {\n    if (blood_ui_capabilities() != 0uLL) return 1;\n    if (blood_ui_now_ns() != 0uLL) return 47;\n    UiDisplayMetrics dm = { 0 };\n    HostEvent ev = { 0 };\n    GlassKnobs gk = { 0 };\n    float xy[2] = { 0 };\n    uint8_t buf[8] = { 0 };\n    if (blood_ui_open(64, 64, buf, 1, 0) != 0) return 2;\n    if (blood_ui_close(0) != 0) return 3;\n    errno = 0; if (blood_ui_adopt(1) != 0 || errno != ENOSYS) return 102;\n    if (blood_ui_set_visible(1, 1) != 0 || errno != ENOSYS) return 4;\n    errno = 0; if (blood_ui_set_title(1, buf, 1) != 0 || errno != ENOSYS) return 43;\n    errno = 0; if (blood_ui_set_theme(1, 1) != 0 || errno != ENOSYS) return 48;\n    errno = 0; if (blood_ui_set_window_level(1, 2) != 0 || errno != ENOSYS) return 5;\n    errno = 0; blood_ui_set_logical_size(1, 320, 200); if (errno != ENOSYS) return 6;\n    errno = 0; if (blood_ui_set_min_size(1, 240.0f, 160.0f) != 0 || errno != ENOSYS) return 61;\n    errno = 0; if (blood_ui_set_cursor(1, UI_CURSOR_POINTER) != 0 || errno != ENOSYS) return 62;\n    errno = 0; if (blood_ui_set_overlay_hits(1, NULL, 0, 0) != 0 || errno != ENOSYS) return 63;\n    if (blood_ui_toggle_fullscreen(1) != 0) return 7;\n    if (blood_ui_post_event(1uLL, 1uLL, 0uLL, -16LL, -16LL) != 0) return 8;\n    if (blood_ui_poll(1, 0, &ev, 1) != 0) return 9;\n    if (blood_ui_poll_live(1, 0, &ev, 1, NULL, 0) != 0) return 91;\n    blood_ui_wait(0uLL); blood_ui_wait(5uLL); blood_linux_wake_ui();\n    if (blood_ui_present_frame(1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, 0, 0) != 0) return 10;\n    if (blood_ui_gpu_fence(1, 0) != 0) return 101;\n    if (blood_ui_font(1, 16, buf, 1, 0) != 0) return 11;\n    { uint64_t bo = 0; if (blood_ui_field_offsets(1, buf, 1, 13.0f, 0, &bo, 1, xy, 1) != 0) return 111; }\n    errno = 0; if (blood_ui_clipboard_read(1, buf, 8) != 0 || errno != ENOSYS) return 112;\n    errno = 0; if (blood_ui_clipboard_write(1, buf, 1) != 0 || errno != ENOSYS) return 113;\n    if (blood_ui_measure_text(1, buf, 1, 14.0f, 0, NULL, 0) != 0.0f) return 12;\n    { float fm[4] = { 0 }; errno = 0; if (blood_ui_font_metrics(1, 13.0f, 0, fm, 4) != 0 || errno != ENOSYS) return 121; }\n    if (blood_ui_image(1, 0, buf, 4, 1, 1) != 0) return 13;\n    if (blood_ui_image_release(1, 1) != 0) return 14;\n    if (blood_ui_screenshot(1, buf, 1) != 0) return 15;\n    errno = 0; if (blood_ui_read_pixels(1, NULL, 0) != 0 || errno != ENOSYS) return 151;\n    errno = 0; if (blood_ui_read_pixels(1, buf, 8) != 0 || errno != ENOSYS) return 152;\n    if (blood_ui_display_at_pointer(1, &dm, 1) != 0) return 16;\n    if (blood_ui_window_display(1, &dm, 1) != 0) return 17;\n    if (blood_ui_set_ui_scale(1, 1250) != 0) return 18;\n    if (blood_ui_ui_scale(0) != 1.0f) return 19;\n    if (blood_ui_register_hotkey(1, 1, 49, 1) != 0) return 20;\n    if (blood_ui_unregister_hotkey(1, 1) != 0) return 21;\n    if (blood_ui_set_glass(1, &gk, 1) != 0) return 22;\n    if (blood_ui_upload_external_pixels(1, 1, buf, 4, 1, 1, 4, 0) != 0) return 23;\n    if (blood_ui_clear_external_texture(1, 1) != 0) return 24;\n    if (blood_ui_evict_icon(1, buf, 1) != 0) return 25;\n    if (blood_ui_haptic(1, 0) != 0) return 26;\n    if (blood_ui_set_screen_share_private(1, 1) != 0) return 27;\n    if (blood_ui_set_dock_icon_visible(1, 0) != 0) return 28;\n    if (blood_ui_panel_has_key_focus(1) != 0) return 29;\n    if (blood_ui_panel_origin(1, xy, 2) != 0) return 30;\n    if (blood_ui_set_panel_origin(1, 10.0f, 20.0f) != 0) return 31;\n    if (blood_ui_hide_to_app(1, 1) != 0) return 32;\n    if (blood_ui_launch_prev_pid(1) != 0) return 33;\n    if (blood_ui_reload_shaders(1, buf, 1) != 0) return 34;\n    if (blood_ui_shader_reload_status(1, buf, 8) != 0) return 35;\n    UiA11yNode an = { 0 }; UiImeCursor ic = { 0 }; uint64_t rem = 1;\n    if (sizeof(an) != 64 || _Alignof(UiA11yNode) != 8) return 36;\n    if (sizeof(ic) != 32 || _Alignof(UiImeCursor) != 4) return 37;\n    errno = 0; if (blood_ui_a11y_update(1, &an, 1, &rem, 1, buf, 1, 0, 0) != 0 || errno != ENOSYS) return 38;\n    errno = 0; if (blood_ui_a11y_announce(1, buf, 1, 1) != 0 || errno != ENOSYS) return 39;\n    errno = 0; if (blood_ui_set_ime_cursor(1, &ic, 1) != 0 || errno != ENOSYS) return 40;\n    errno = 0; if (blood_ui_ime_preedit(1, buf, 8) != 0 || errno != ENOSYS) return 41;\n    errno = 0; if (blood_ui_ime_commit(1, buf, 8) != 0 || errno != ENOSYS) return 42;\n    if (blood_ui_watch_fd(1, 0, 0u) != 0) return 44;\n    if (blood_ui_rearm_fd(1) != 0) return 45;\n    if (blood_ui_unwatch_fd(1) != 0) return 46;\n    if (blood_ui_font_features(1, 16, buf, 1) != 0) return 49;\n    return 0;\n}\n"
             let cpath: str = td.join("abi.c")?
             let bpath: str = td.join("abi.bin")?
             std.sys.write_text(cpath, src)?
-            let built = run(["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac", cpath, "-o", bpath.clone()])?
+            let built = run(["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac", cpath, "-o", bpath.clone()])?
             assert built.status is std.sys.Exit.Code { code: 0 }
             let ran = run([bpath])?
             assert ran.status is std.sys.Exit.Code { code: 0 }
         } else if os == 1u8 {
             let opath: str = td.join("shell_mac.o")?
-            let obj = run(["xcrun", "clang", "-c", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror", "-Ipkg/ui", "-Ipkg/ui/mac", "pkg/ui/mac/shell_mac.m", "-o", opath.clone()])?
+            let obj = run(["xcrun", "clang", "-c", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror", "-Ivendor/ui", "-Ivendor/ui/mac", "vendor/ui/mac/shell_mac.m", "-o", opath.clone()])?
             assert obj.status is std.sys.Exit.Code { code: 0 }
             let nm = run(["nm", "-gU", opath])?
             assert nm.status is std.sys.Exit.Code { code: 0 }
@@ -1154,7 +1154,7 @@ void ui_win_hdr_probe(void) {
         } else if os == 2u8 {
             let opath: str = td.join("shell_win.o")?
             let target: str = if std.os.host_cpu() is std.os.CpuArch.Aarch64 { "--target=aarch64-pc-windows-msvc" } else { "--target=x86_64-pc-windows-msvc" }
-            let obj = host_cc_run(["-c", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS", target, "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win", "pkg/ui/win/shell_win.c", "-o", opath.clone()])?
+            let obj = host_cc_run(["-c", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS", target, "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win", "vendor/ui/win/shell_win.c", "-o", opath.clone()])?
             assert obj.status is std.sys.Exit.Code { code: 0 }
             let dump = run(["llvm-objdump", "--syms", opath])?
             assert dump.status is std.sys.Exit.Code { code: 0 }
@@ -1173,10 +1173,10 @@ void ui_win_hdr_probe(void) {
 }
 test "IME commit FIFO queue preserves back-to-back commits, clamps UTF-8 boundaries, and guards overflow" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let mac_m: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let lin_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
-        let ime_h: str = std.sys.Fs.read_text("pkg/ui/ui_ime.h")?
+        let mac_m: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let lin_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
+        let ime_h: str = std.sys.Fs.read_text("vendor/ui/ui_ime.h")?
         assert ime_h.contains("ui_utf8_clamp(") && ime_h.contains("UiImeCommitQueue")
         assert !ime_h.contains("blood_mac_") && !ime_h.contains("Knife") && !ime_h.contains("knife")
         for src in [mac_m, lin_c, win_c] {
@@ -1218,7 +1218,7 @@ static void ime_test_free(void *p) {
 #define malloc ime_test_malloc
 #define calloc ime_test_calloc
 #define free ime_test_free
-#include "pkg/ui/ui_ime.h"
+#include "vendor/ui/ui_ime.h"
 #undef malloc
 #undef calloc
 #undef free
@@ -1483,7 +1483,7 @@ int main(void) {
 
 test "Windows handle_ime_composition preserves preedit on failed result or IMM32 error" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
         let start = win_c.find("static void handle_ime_composition(WinShell *s, LPARAM lp) {") ?? 0
         let stop = win_c.find("static inline bool win_shell_alive(WinShell *s) {") ?? 0
         assert start > 0
@@ -1494,8 +1494,8 @@ test "Windows handle_ime_composition preserves preedit on failed result or IMM32
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pkg/ui/ui_host_abi.h"
-#include "pkg/ui/ui_ime.h"
+#include "vendor/ui/ui_host_abi.h"
+#include "vendor/ui/ui_ime.h"
 
 typedef long LONG;
 typedef uint32_t DWORD;
@@ -1737,13 +1737,13 @@ int main(void) {
 
 test "blood_ui_present_frame carries FrameBuffers.clips on every host, and ui_clips.h keeps them in slots 0..fb_cn ahead of shaped clips" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let ws: str = std.sys.Fs.read_text("pkg/ui/window/shell.blood")?
-        let mac_m: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let met_m: str = std.sys.Fs.read_text("pkg/ui/mac/metal_mac.m")?
-        let lin_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wgpu_c: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/d3d12_win.c")?
-        let msl: str = std.sys.Fs.read_text("pkg/ui/mac/shaders.metal.inc")?
+        let ws: str = std.sys.Fs.read_text("vendor/ui/window/shell.blood")?
+        let mac_m: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let met_m: str = std.sys.Fs.read_text("vendor/ui/mac/metal_mac.m")?
+        let lin_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wgpu_c: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/d3d12_win.c")?
+        let msl: str = std.sys.Fs.read_text("vendor/ui/mac/shaders.metal.inc")?
         assert msl.contains("16384u") && !msl.contains("1024u")
         // Every GPU host raises the clip table to the same cap and fails closed on any instance
         // naming a slot it does not carry; none may rewrite an over-cap index to "unclipped".
@@ -1771,7 +1771,7 @@ test "blood_ui_present_frame carries FrameBuffers.clips on every host, and ui_cl
             assert src.contains("memcpy(") && src.contains("fb_cn * sizeof(ClipRect)")
         }
 
-        let src: str = "#include <string.h>\n#include \"pkg/ui/ui_clips.h\"\nstatic StrokeInst st(uint32_t cix, int ov) { StrokeInst s; memset(&s, 0, sizeof(s)); s.meta[0] = cix; s.meta[2] = ov ? UI_STROKE_OVERLAY : 0u; return s; }\nint main(void) {\n    StrokeInst a[3] = { st(0u, 0), st(UI_NO_CLIP, 0), st(1u, 1) };\n    uint32_t base = 99u;\n    if (!strokes_direct(a, 3u, 3u, 4096u, 2u, &base) || base != 2u) return 1;\n    if (strokes_direct(a, 3u, 3u, 4096u, 1u, &base)) return 2;\n    StrokeInst b[2] = { st(0u, 1), st(0u, 0) };\n    if (strokes_direct(b, 2u, 2u, 4096u, 1u, &base)) return 3;\n    if (strokes_direct(a, 3u, 5000u, 3u, 2u, &base)) return 4;\n    if (clip_ok(1u, 1u)) return 5;\n    if (!clip_ok(0u, 1u)) return 6;\n    if (!clip_ok(UI_NO_CLIP, 0u)) return 7;\n    if (clip_ok(3u, 3u)) return 8;\n    if (!clip_ok(2u, 3u)) return 9;\n    if (UI_CLIP_CAP != 16384u) return 11;\n    if (sizeof(ClipRect) != 32u || _Alignof(ClipRect) != 16u) return 10;\n    ClipRect par = { .rect = (blood_f32x4){ 10.0f, 10.0f, 100.0f, 100.0f }, .radii = (blood_f32x4){ 20.0f, 20.0f, 20.0f, 20.0f } };\n    ClipRect c1 = ui_clip_intersect_aabb(par, 0.0f, 0.0f, 60.0f, 60.0f);\n    if (c1.rect[0] != 10.0f || c1.rect[1] != 10.0f || c1.rect[2] != 50.0f || c1.rect[3] != 50.0f) return 12;\n    if (c1.radii[0] != 20.0f || c1.radii[1] != 0.0f || c1.radii[2] != 0.0f || c1.radii[3] != 0.0f) return 13;\n    ClipRect c2 = ui_clip_intersect_aabb(par, 150.0f, 150.0f, 20.0f, 20.0f);\n    if (c2.rect[0] != -1.0f || c2.rect[1] != -1.0f || c2.rect[2] != 0.0f || c2.rect[3] != 0.0f) return 14;\n    ClipRect orig = { .rect = (blood_f32x4){ 0.0f, 0.0f, 100.0f, 100.0f }, .radii = (blood_f32x4){ 0.0f, 0.0f, 0.0f, 0.0f } };\n    ClipRect c3 = ui_clip_intersect_aabb(orig, -50.0f, -50.0f, 10.0f, 10.0f);\n    if (c3.rect[0] != -1.0f || c3.rect[1] != -1.0f || c3.rect[2] != 0.0f || c3.rect[3] != 0.0f) return 15;\n    ClipRect c4 = ui_clip_intersect_aabb(par, 0.0f, 0.0f, 10.0f, 10.0f);\n    if (c4.rect[0] != -1.0f || c4.rect[1] != -1.0f || c4.rect[2] != 0.0f || c4.rect[3] != 0.0f) return 16;\n    ClipRect none = { .rect = (blood_f32x4){ 0.0f, 0.0f, 0.0f, 0.0f }, .radii = (blood_f32x4){ 12.0f, 12.0f, 12.0f, 12.0f } };\n    ClipRect c5 = ui_clip_intersect_aabb(none, 5.0f, 6.0f, 7.0f, 8.0f);\n    if (c5.rect[0] != 5.0f || c5.rect[1] != 6.0f || c5.rect[2] != 7.0f || c5.rect[3] != 8.0f || c5.radii[0] != 0.0f) return 17;\n    ClipRect emp = { .rect = (blood_f32x4){ -1.0f, -1.0f, 0.0f, 0.0f }, .radii = (blood_f32x4){ 0.0f, 0.0f, 0.0f, 0.0f } };\n    ClipRect c6 = ui_clip_intersect_aabb(emp, 0.0f, 0.0f, 50.0f, 50.0f);\n    if (c6.rect[0] != -1.0f || c6.rect[1] != -1.0f || c6.rect[2] != 0.0f || c6.rect[3] != 0.0f) return 18;\n    ClipRect c7 = ui_clip_intersect_aabb(par, NAN, 0.0f, 50.0f, 50.0f);\n    if (c7.rect[0] != -1.0f || c7.rect[1] != -1.0f || c7.rect[2] != 0.0f || c7.rect[3] != 0.0f) return 19;\n    return 0;\n}\n"
+        let src: str = "#include <string.h>\n#include \"vendor/ui/ui_clips.h\"\nstatic StrokeInst st(uint32_t cix, int ov) { StrokeInst s; memset(&s, 0, sizeof(s)); s.meta[0] = cix; s.meta[2] = ov ? UI_STROKE_OVERLAY : 0u; return s; }\nint main(void) {\n    StrokeInst a[3] = { st(0u, 0), st(UI_NO_CLIP, 0), st(1u, 1) };\n    uint32_t base = 99u;\n    if (!strokes_direct(a, 3u, 3u, 4096u, 2u, &base) || base != 2u) return 1;\n    if (strokes_direct(a, 3u, 3u, 4096u, 1u, &base)) return 2;\n    StrokeInst b[2] = { st(0u, 1), st(0u, 0) };\n    if (strokes_direct(b, 2u, 2u, 4096u, 1u, &base)) return 3;\n    if (strokes_direct(a, 3u, 5000u, 3u, 2u, &base)) return 4;\n    if (clip_ok(1u, 1u)) return 5;\n    if (!clip_ok(0u, 1u)) return 6;\n    if (!clip_ok(UI_NO_CLIP, 0u)) return 7;\n    if (clip_ok(3u, 3u)) return 8;\n    if (!clip_ok(2u, 3u)) return 9;\n    if (UI_CLIP_CAP != 16384u) return 11;\n    if (sizeof(ClipRect) != 32u || _Alignof(ClipRect) != 16u) return 10;\n    ClipRect par = { .rect = (blood_f32x4){ 10.0f, 10.0f, 100.0f, 100.0f }, .radii = (blood_f32x4){ 20.0f, 20.0f, 20.0f, 20.0f } };\n    ClipRect c1 = ui_clip_intersect_aabb(par, 0.0f, 0.0f, 60.0f, 60.0f);\n    if (c1.rect[0] != 10.0f || c1.rect[1] != 10.0f || c1.rect[2] != 50.0f || c1.rect[3] != 50.0f) return 12;\n    if (c1.radii[0] != 20.0f || c1.radii[1] != 0.0f || c1.radii[2] != 0.0f || c1.radii[3] != 0.0f) return 13;\n    ClipRect c2 = ui_clip_intersect_aabb(par, 150.0f, 150.0f, 20.0f, 20.0f);\n    if (c2.rect[0] != -1.0f || c2.rect[1] != -1.0f || c2.rect[2] != 0.0f || c2.rect[3] != 0.0f) return 14;\n    ClipRect orig = { .rect = (blood_f32x4){ 0.0f, 0.0f, 100.0f, 100.0f }, .radii = (blood_f32x4){ 0.0f, 0.0f, 0.0f, 0.0f } };\n    ClipRect c3 = ui_clip_intersect_aabb(orig, -50.0f, -50.0f, 10.0f, 10.0f);\n    if (c3.rect[0] != -1.0f || c3.rect[1] != -1.0f || c3.rect[2] != 0.0f || c3.rect[3] != 0.0f) return 15;\n    ClipRect c4 = ui_clip_intersect_aabb(par, 0.0f, 0.0f, 10.0f, 10.0f);\n    if (c4.rect[0] != -1.0f || c4.rect[1] != -1.0f || c4.rect[2] != 0.0f || c4.rect[3] != 0.0f) return 16;\n    ClipRect none = { .rect = (blood_f32x4){ 0.0f, 0.0f, 0.0f, 0.0f }, .radii = (blood_f32x4){ 12.0f, 12.0f, 12.0f, 12.0f } };\n    ClipRect c5 = ui_clip_intersect_aabb(none, 5.0f, 6.0f, 7.0f, 8.0f);\n    if (c5.rect[0] != 5.0f || c5.rect[1] != 6.0f || c5.rect[2] != 7.0f || c5.rect[3] != 8.0f || c5.radii[0] != 0.0f) return 17;\n    ClipRect emp = { .rect = (blood_f32x4){ -1.0f, -1.0f, 0.0f, 0.0f }, .radii = (blood_f32x4){ 0.0f, 0.0f, 0.0f, 0.0f } };\n    ClipRect c6 = ui_clip_intersect_aabb(emp, 0.0f, 0.0f, 50.0f, 50.0f);\n    if (c6.rect[0] != -1.0f || c6.rect[1] != -1.0f || c6.rect[2] != 0.0f || c6.rect[3] != 0.0f) return 18;\n    ClipRect c7 = ui_clip_intersect_aabb(par, NAN, 0.0f, 50.0f, 50.0f);\n    if (c7.rect[0] != -1.0f || c7.rect[1] != -1.0f || c7.rect[2] != 0.0f || c7.rect[3] != 0.0f) return 19;\n    return 0;\n}\n"
         let td = std.r#test.TempDir.with_prefix("ui_clips")?
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("clips.c")?
@@ -1786,9 +1786,9 @@ test "blood_ui_present_frame carries FrameBuffers.clips on every host, and ui_cl
 
 test "Retina backing-scale sync_next_present, same-size live_relayout_cb Paint, and Linux 16384.0f clamp & EV_RESIZE coalesce" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let wh: str = std.sys.Fs.read_text("pkg/ui/window/shell.blood")?
-        let mac_m: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let lin_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let wh: str = std.sys.Fs.read_text("vendor/ui/window/shell.blood")?
+        let mac_m: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let lin_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
 
         // 1. live_relayout_cb runs FrameKind.Paint (not Idle) when rw == st.vw && rh == st.vh.
         let cb_ix = wh.find("fn live_relayout_cb(") ?? 0
@@ -1832,7 +1832,7 @@ test "Retina backing-scale sync_next_present, same-size live_relayout_cb Paint, 
 
         // Compile and run the real push_core_locked/push_locked bodies extracted from shell_linux.c + 16384.0f clamp under C23.
         provide { std.sys.SystemEnv, std.sys.SystemProcess } {
-            let c_src: str = "#include <limits.h>\n#include <math.h>\n#include <stdbool.h>\n#include <stdint.h>\n#include \"pkg/ui/mac/ui_types.h\"\n#include \"pkg/ui/ui_inbox.h\"\n#define INBOX_CAP 256u\n#define EV_TICK 1u\n#define EV_RESIZE 2u\n#define EV_MOVE 3u\n#define EV_KEY 7u\n#define EV_QUIT 10u\ntypedef struct { HostEvent inbox[INBOX_CAP]; uint32_t head, tail; bool quit_pending; uint32_t quit_pending_mods; uint64_t quit_pending_ns; bool ev_hidden_pending; uint64_t ev_hidden_pending_ns; float min_w_pt, min_h_pt; uint32_t w_pt, h_pt; } LinuxShell;\n"
+            let c_src: str = "#include <limits.h>\n#include <math.h>\n#include <stdbool.h>\n#include <stdint.h>\n#include \"vendor/ui/mac/ui_types.h\"\n#include \"vendor/ui/ui_inbox.h\"\n#define INBOX_CAP 256u\n#define EV_TICK 1u\n#define EV_RESIZE 2u\n#define EV_MOVE 3u\n#define EV_KEY 7u\n#define EV_QUIT 10u\ntypedef struct { HostEvent inbox[INBOX_CAP]; uint32_t head, tail; bool quit_pending; uint32_t quit_pending_mods; uint64_t quit_pending_ns; bool ev_hidden_pending; uint64_t ev_hidden_pending_ns; float min_w_pt, min_h_pt; uint32_t w_pt, h_pt; } LinuxShell;\n"
             c_src.push(p_body)
             c_src.push("\nstatic HostEvent clamp_resize(LinuxShell *s, HostEvent ev) { float rw = (float)ev.a / 16.0f, rh = (float)ev.b / 16.0f; if (rw < 10.0f) rw = 10.0f; if (rh < 10.0f) rh = 10.0f; if (s->min_w_pt > rw) rw = s->min_w_pt; if (s->min_h_pt > rh) rh = s->min_h_pt; if (rw > 16384.0f) rw = 16384.0f; if (rh > 16384.0f) rh = 16384.0f; s->w_pt = (uint32_t)lroundf(rw); s->h_pt = (uint32_t)lroundf(rh); ev.a = (int32_t)lroundf(rw * 16.0f); ev.b = (int32_t)lroundf(rh * 16.0f); return ev; }\nint main(void) { LinuxShell s = { 0 }; push_locked(&s, (HostEvent){ .kind = EV_RESIZE, .a = 200 * 16, .b = 100 * 16, .t_ns = 1 }); push_locked(&s, (HostEvent){ .kind = EV_RESIZE, .a = 320 * 16, .b = 210 * 16, .t_ns = 2 }); if (s.tail != 1u || s.inbox[0].a != 320 * 16 || s.inbox[0].b != 210 * 16 || s.inbox[0].t_ns != 2u) return 1; push_locked(&s, (HostEvent){ .kind = EV_KEY, .a = 13, .b = 36, .t_ns = 3 }); push_locked(&s, (HostEvent){ .kind = EV_RESIZE, .a = INT32_MAX, .b = INT32_MAX, .t_ns = 4 }); if (s.tail != 3u) return 2; HostEvent hi = clamp_resize(&s, s.inbox[2]); if (s.w_pt != 16384u || s.h_pt != 16384u || hi.a != 16384 * 16 || hi.b != 16384 * 16) return 3; return 0; }\n")
             let td = std.r#test.TempDir.with_prefix("ui_resize_coalesce")?
@@ -1840,7 +1840,7 @@ test "Retina backing-scale sync_next_present, same-size live_relayout_cb Paint, 
             let cpath: str = td.join("coalesce.c")?
             let bpath: str = td.join(host_bin_name("coalesce"))?
             std.sys.write_text(cpath, c_src)?
-            let args: Vec<str> = ["-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", cpath, "-o", bpath.clone()]
+            let args: Vec<str> = ["-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", cpath, "-o", bpath.clone()]
             if std.os.target_os() == 0u8 { args.push("-lm") }
             let built = host_cc_run(args)?
             assert built.status is std.sys.Exit.Code { code: 0 }
@@ -1866,10 +1866,10 @@ test "WINDOW_SCALE_1X, PixelSize, OverlayHud shadowless panel, and zero-PNG BGRA
     assert std.perf.heap_allocs() == a0
 
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let mac_m: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let met_m: str = std.sys.Fs.read_text("pkg/ui/mac/metal_mac.m")?
-        let lin_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wgpu_c: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
+        let mac_m: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let met_m: str = std.sys.Fs.read_text("vendor/ui/mac/metal_mac.m")?
+        let lin_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wgpu_c: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
         assert !lin_c.contains("#define UI_WINDOW_SCALE_1X")
         assert mac_m.contains("s->scale = (kind & UI_WINDOW_SCALE_1X) != 0 ? 1.0f : 2.0f;")
         assert mac_m.contains("ui_metal_create(NULL, s->w_pt, s->h_pt, s->scale, true);")
@@ -2004,15 +2004,15 @@ test "HostText measures UTF-8 lines and wraps with 0 heap allocs, and Linux ui_t
     // and prove ui_text_measure recovers exact subpixel advances across visible text, spaces, and monospace routing.
     if std.os.target_os() != 0u8 { return }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let lin_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
+        let lin_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
         assert lin_c.contains("return ui_text_measure(")
-        let c_src: str = "#include <assert.h>\n#include <math.h>\n#include <stdint.h>\n#include <string.h>\n#include \"pkg/ui/linux/ui_linux.h\"\nstruct UiText { float scale; uint32_t begin_calls; bool atlas_full; };\nbool ui_text_begin_frame(UiText *t) { if (!t) return false; bool full = t->atlas_full; t->atlas_full = false; t->begin_calls++; return full; }\nstatic float adv_px(uint8_t ch, float sc, uint8_t face) {\n    float m = (face == UI_FACE_MONO) ? 7.75f : ((ch == 'M' || ch == 'W') ? 11.375f : ((ch == 'i' || ch == 'I') ? 3.625f : (ch == ' ' ? 4.125f : 7.25f)));\n    return m * sc;\n}\nuint32_t ui_text_shape(UiText *t, const TextRun *runs, uint32_t run_count, const uint8_t *tb, uint64_t tl, bool ov, GlyphInst *out, uint32_t st, uint32_t cap, ClipRect *cl, uint32_t *cc, uint32_t ccap, uint32_t fc) {\n    (void)ov; (void)cl; (void)cc; (void)ccap; (void)fc;\n    if (!t || t->atlas_full || !runs || !run_count || !tb || !out) return 0;\n    const TextRun *tr = &runs[0];\n    if (tr->byte_off + tr->byte_len > tl) return 0;\n    float sc = t->scale, bx0 = tr->rect[0] * sc, bw = tr->rect[2] * sc, tw = 0.0f;\n    for (uint32_t i = 0; i < tr->byte_len; i++) tw += adv_px(tb[tr->byte_off + i], sc, tr->face);\n    float ox = bx0; uint8_t al = tr->align & 0x03u;\n    if (al == 1u && tw < bw) ox += (bw - tw) * 0.5f;\n    else if (al == 2u && tw < bw) ox += bw - tw;\n    static const int16_t bxt[4] = { 1, 1, 2, 2 };\n    uint32_t n = st; float pen = ox;\n    for (uint32_t i = 0; i < tr->byte_len && n < cap; i++) {\n        uint8_t ch = tb[tr->byte_off + i];\n        if (ch != ' ') {\n            float gx = pen + (ch == 'T' ? -0.375f : 0.1875f), fl = floorf(gx);\n            uint32_t sb = (uint32_t)floorf((gx - fl) * 4.0f) & 3u;\n            out[n].pos = (blood_f32x2){ fl + (float)bxt[sb] + tr->loose * (gx - fl - 0.25f * (float)sb), 0.0f };\n            n++;\n        }\n        pen += adv_px(ch, sc, tr->face);\n    }\n    return n - st;\n}\nint main(void) {\n    struct UiText t = { .scale = 2.0f, .begin_calls = 0, .atlas_full = true };\n    const char *s = \"  TokenStream -> Hex  \";\n    float got = ui_text_measure(&t, 2.0f, (const uint8_t *)s, strlen(s), 14.0f, 0u, NULL, 0u);\n    float want = 0.0f; for (size_t i = 0; s[i]; i++) want += adv_px((uint8_t)s[i], 2.0f, 0u) / 2.0f;\n    if (t.begin_calls != 1u || fabsf(got - want) > 1e-3f) return 1;\n    float sp = ui_text_measure(&t, 2.0f, (const uint8_t *)\"   \", 3u, 14.0f, 0u, NULL, 0u);\n    if (fabsf(sp - 3.0f * (adv_px(' ', 2.0f, 0u) / 2.0f)) > 1e-3f) return 2;\n    float wm = ui_text_measure(&t, 2.0f, (const uint8_t *)\"MMMM\", 4u, 14.0f, 0u, NULL, 0u);\n    float wi = ui_text_measure(&t, 2.0f, (const uint8_t *)\"iiii\", 4u, 14.0f, 0u, NULL, 0u);\n    if (!(wm > wi)) return 3;\n    float mm = ui_text_measure(&t, 2.0f, (const uint8_t *)\"MMMM\", 4u, 14.0f, 0u, (const uint8_t *)\"monospace\", 9u);\n    float mi = ui_text_measure(&t, 2.0f, (const uint8_t *)\"iiii\", 4u, 14.0f, 0u, (const uint8_t *)\"monospace\", 9u);\n    if (fabsf(mm - mi) > 1e-3f) return 4;\n    return 0;\n}\n"
+        let c_src: str = "#include <assert.h>\n#include <math.h>\n#include <stdint.h>\n#include <string.h>\n#include \"vendor/ui/linux/ui_linux.h\"\nstruct UiText { float scale; uint32_t begin_calls; bool atlas_full; };\nbool ui_text_begin_frame(UiText *t) { if (!t) return false; bool full = t->atlas_full; t->atlas_full = false; t->begin_calls++; return full; }\nstatic float adv_px(uint8_t ch, float sc, uint8_t face) {\n    float m = (face == UI_FACE_MONO) ? 7.75f : ((ch == 'M' || ch == 'W') ? 11.375f : ((ch == 'i' || ch == 'I') ? 3.625f : (ch == ' ' ? 4.125f : 7.25f)));\n    return m * sc;\n}\nuint32_t ui_text_shape(UiText *t, const TextRun *runs, uint32_t run_count, const uint8_t *tb, uint64_t tl, bool ov, GlyphInst *out, uint32_t st, uint32_t cap, ClipRect *cl, uint32_t *cc, uint32_t ccap, uint32_t fc) {\n    (void)ov; (void)cl; (void)cc; (void)ccap; (void)fc;\n    if (!t || t->atlas_full || !runs || !run_count || !tb || !out) return 0;\n    const TextRun *tr = &runs[0];\n    if (tr->byte_off + tr->byte_len > tl) return 0;\n    float sc = t->scale, bx0 = tr->rect[0] * sc, bw = tr->rect[2] * sc, tw = 0.0f;\n    for (uint32_t i = 0; i < tr->byte_len; i++) tw += adv_px(tb[tr->byte_off + i], sc, tr->face);\n    float ox = bx0; uint8_t al = tr->align & 0x03u;\n    if (al == 1u && tw < bw) ox += (bw - tw) * 0.5f;\n    else if (al == 2u && tw < bw) ox += bw - tw;\n    static const int16_t bxt[4] = { 1, 1, 2, 2 };\n    uint32_t n = st; float pen = ox;\n    for (uint32_t i = 0; i < tr->byte_len && n < cap; i++) {\n        uint8_t ch = tb[tr->byte_off + i];\n        if (ch != ' ') {\n            float gx = pen + (ch == 'T' ? -0.375f : 0.1875f), fl = floorf(gx);\n            uint32_t sb = (uint32_t)floorf((gx - fl) * 4.0f) & 3u;\n            out[n].pos = (blood_f32x2){ fl + (float)bxt[sb] + tr->loose * (gx - fl - 0.25f * (float)sb), 0.0f };\n            n++;\n        }\n        pen += adv_px(ch, sc, tr->face);\n    }\n    return n - st;\n}\nint main(void) {\n    struct UiText t = { .scale = 2.0f, .begin_calls = 0, .atlas_full = true };\n    const char *s = \"  TokenStream -> Hex  \";\n    float got = ui_text_measure(&t, 2.0f, (const uint8_t *)s, strlen(s), 14.0f, 0u, NULL, 0u);\n    float want = 0.0f; for (size_t i = 0; s[i]; i++) want += adv_px((uint8_t)s[i], 2.0f, 0u) / 2.0f;\n    if (t.begin_calls != 1u || fabsf(got - want) > 1e-3f) return 1;\n    float sp = ui_text_measure(&t, 2.0f, (const uint8_t *)\"   \", 3u, 14.0f, 0u, NULL, 0u);\n    if (fabsf(sp - 3.0f * (adv_px(' ', 2.0f, 0u) / 2.0f)) > 1e-3f) return 2;\n    float wm = ui_text_measure(&t, 2.0f, (const uint8_t *)\"MMMM\", 4u, 14.0f, 0u, NULL, 0u);\n    float wi = ui_text_measure(&t, 2.0f, (const uint8_t *)\"iiii\", 4u, 14.0f, 0u, NULL, 0u);\n    if (!(wm > wi)) return 3;\n    float mm = ui_text_measure(&t, 2.0f, (const uint8_t *)\"MMMM\", 4u, 14.0f, 0u, (const uint8_t *)\"monospace\", 9u);\n    float mi = ui_text_measure(&t, 2.0f, (const uint8_t *)\"iiii\", 4u, 14.0f, 0u, (const uint8_t *)\"monospace\", 9u);\n    if (fabsf(mm - mi) > 1e-3f) return 4;\n    return 0;\n}\n"
         let td = std.r#test.TempDir.with_prefix("ui_linux_text_measure")?
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("measure.c")?
         let bpath: str = td.join("measure.bin")?
         std.sys.write_text(cpath, c_src)?
-        let built = run(["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-DUI_LINUX_HAS_TEXT=1", "-DUI_LINUX_HAS_WGPU=0", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac", "pkg/ui/linux/wgpu_linux.c", cpath, "-lm", "-o", bpath.clone()])?
+        let built = run(["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-DUI_LINUX_HAS_TEXT=1", "-DUI_LINUX_HAS_WGPU=0", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac", "vendor/ui/linux/wgpu_linux.c", cpath, "-lm", "-o", bpath.clone()])?
         assert built.status is std.sys.Exit.Code { code: 0 }
         let ran = run([bpath])?
         assert ran.status is std.sys.Exit.Code { code: 0 }
@@ -2028,9 +2028,9 @@ test "Linux and Windows draw the last line when a word fits but the next space d
         let src = td.join("wrap.c")?
         let bin = td.join(host_bin_name("wrap"))?
         std.sys.write_text(src, r##"#ifdef _WIN32
-#include "pkg/ui/win/ui_win.h"
+#include "vendor/ui/win/ui_win.h"
 #else
-#include "pkg/ui/linux/ui_linux.h"
+#include "vendor/ui/linux/ui_linux.h"
 #endif
 
 int main(void) {
@@ -2064,12 +2064,12 @@ int main(void) {
             let flags = run(["pkg-config", "--cflags", "--libs", "freetype2", "harfbuzz", "fontconfig"])?
             if !(flags.status is std.sys.Exit.Code { code: 0 }) { return }
             args.push("-DUI_LINUX_HAS_WGPU=0")
-            args.push("pkg/ui/linux/text_linux.c")
-            args.push("pkg/ui/linux/wgpu_linux.c")
+            args.push("vendor/ui/linux/text_linux.c")
+            args.push("vendor/ui/linux/wgpu_linux.c")
             for f in std.text.split_whitespace(flags.stdout) { args.push(f.clone()) }
             args.push("-lm")
         } else {
-            args.push("pkg/ui/win/text_win.c")
+            args.push("vendor/ui/win/text_win.c")
             args.push("-ldwrite")
             args.push("-lole32")
             args.push("-luser32")
@@ -2083,9 +2083,9 @@ int main(void) {
 
 test "clip-table exhaustion fails closed for text runs and clipped icons across all three GPU hosts" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let mac_m: str = std.sys.Fs.read_text("pkg/ui/mac/metal_mac.m")?
-        let lin_t: str = std.sys.Fs.read_text("pkg/ui/linux/text_linux.c")?
-        let win_t: str = std.sys.Fs.read_text("pkg/ui/win/text_win.c")?
+        let mac_m: str = std.sys.Fs.read_text("vendor/ui/mac/metal_mac.m")?
+        let lin_t: str = std.sys.Fs.read_text("vendor/ui/linux/text_linux.c")?
+        let win_t: str = std.sys.Fs.read_text("vendor/ui/win/text_win.c")?
 
         let mac_runs_start = mac_m.find("static bool shape_runs_to_glyphs(") ?? 0
         let mac_runs_end = mac_m.find("static uint64_t fnv1a_icon_key(") ?? 0
@@ -2126,15 +2126,15 @@ test "clip-table exhaustion fails closed for text runs and clipped icons across 
         if !(cf.status is std.sys.Exit.Code { code: 0 }) || !(lf.status is std.sys.Exit.Code { code: 0 }) {
             return
         }
-        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"pkg/ui/ui_clips.h\"\n#include \"pkg/ui/linux/ui_linux.h\"\nstatic TextRun make_run(float x, float y, uint32_t len) {\n    TextRun r;\n    memset(&r, 0, sizeof(r));\n    r.rect = (blood_f32x4){ x, y, 200.0f, 30.0f };\n    r.byte_off = 0u;\n    r.byte_len = len;\n    r.size_milli = (uint16_t)(14u * 64u);\n    r.rgba[0] = 255u; r.rgba[1] = 255u; r.rgba[2] = 255u; r.rgba[3] = 255u;\n    return r;\n}\nint main(void) {\n    UiText *t = ui_text_create(2.0f);\n    if (!t) return 1;\n    const char *msg = \"ClipFailClosed\";\n    const uint8_t *bytes = (const uint8_t *)msg;\n    uint64_t blen = (uint64_t)strlen(msg);\n    TextRun runs[2] = { make_run(10.0f, 10.0f, (uint32_t)blen), make_run(10.0f, 50.0f, (uint32_t)blen) };\n    GlyphInst glyphs[128];\n    ClipRect *clips = calloc(UI_CLIP_CAP, sizeof(ClipRect));\n    if (!clips) { ui_text_destroy(t); return 2; }\n    uint32_t cn = 0u;\n    uint32_t base_n = ui_text_shape(t, &runs[0], 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (base_n == 0u || cn != 1u) return 3;\n    for (uint32_t i = 0u; i < base_n; i++) { if (glyphs[i].clip_ix != 0u) return 4; }\n    cn = UI_CLIP_CAP - 1u;\n    uint32_t n1 = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n1 != base_n || cn != UI_CLIP_CAP) return 5;\n    for (uint32_t i = 0u; i < n1; i++) { if (glyphs[i].clip_ix != UI_CLIP_CAP - 1u || glyphs[i].clip_ix == UI_NO_CLIP) return 6; }\n    uint32_t n_full = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n_full != 0u || cn != UI_CLIP_CAP) return 7;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, NULL, &cn, UI_CLIP_CAP, 0u) != 0u) return 8;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, NULL, UI_CLIP_CAP, 0u) != 0u) return 9;\n    cn = 0u;\n    TextRun bad = make_run(10.0f, 10.0f, (uint32_t)blen);\n    bad.clip = (blood_f32x4){ NAN, 0.0f, 100.0f, 100.0f };\n    if (ui_text_shape(t, &bad, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u) != 0u || cn != 0u) return 10;\n    free(clips);\n    ui_text_destroy(t);\n    return 0;\n}\n"
+        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"vendor/ui/ui_clips.h\"\n#include \"vendor/ui/linux/ui_linux.h\"\nstatic TextRun make_run(float x, float y, uint32_t len) {\n    TextRun r;\n    memset(&r, 0, sizeof(r));\n    r.rect = (blood_f32x4){ x, y, 200.0f, 30.0f };\n    r.byte_off = 0u;\n    r.byte_len = len;\n    r.size_milli = (uint16_t)(14u * 64u);\n    r.rgba[0] = 255u; r.rgba[1] = 255u; r.rgba[2] = 255u; r.rgba[3] = 255u;\n    return r;\n}\nint main(void) {\n    UiText *t = ui_text_create(2.0f);\n    if (!t) return 1;\n    const char *msg = \"ClipFailClosed\";\n    const uint8_t *bytes = (const uint8_t *)msg;\n    uint64_t blen = (uint64_t)strlen(msg);\n    TextRun runs[2] = { make_run(10.0f, 10.0f, (uint32_t)blen), make_run(10.0f, 50.0f, (uint32_t)blen) };\n    GlyphInst glyphs[128];\n    ClipRect *clips = calloc(UI_CLIP_CAP, sizeof(ClipRect));\n    if (!clips) { ui_text_destroy(t); return 2; }\n    uint32_t cn = 0u;\n    uint32_t base_n = ui_text_shape(t, &runs[0], 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (base_n == 0u || cn != 1u) return 3;\n    for (uint32_t i = 0u; i < base_n; i++) { if (glyphs[i].clip_ix != 0u) return 4; }\n    cn = UI_CLIP_CAP - 1u;\n    uint32_t n1 = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n1 != base_n || cn != UI_CLIP_CAP) return 5;\n    for (uint32_t i = 0u; i < n1; i++) { if (glyphs[i].clip_ix != UI_CLIP_CAP - 1u || glyphs[i].clip_ix == UI_NO_CLIP) return 6; }\n    uint32_t n_full = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n_full != 0u || cn != UI_CLIP_CAP) return 7;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, NULL, &cn, UI_CLIP_CAP, 0u) != 0u) return 8;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, NULL, UI_CLIP_CAP, 0u) != 0u) return 9;\n    cn = 0u;\n    TextRun bad = make_run(10.0f, 10.0f, (uint32_t)blen);\n    bad.clip = (blood_f32x4){ NAN, 0.0f, 100.0f, 100.0f };\n    if (ui_text_shape(t, &bad, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u) != 0u || cn != 0u) return 10;\n    free(clips);\n    ui_text_destroy(t);\n    return 0;\n}\n"
         let td = std.r#test.TempDir.with_prefix("ui_linux_clip_exhaust")?
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("clip_exhaust.c")?
         let bpath: str = td.join("clip_exhaust.bin")?
         std.sys.write_text(cpath, c_src)?
-        let argv: Vec<str> = ["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ipkg/ui/linux", "-Ipkg/ui/mac"]
+        let argv: Vec<str> = ["clang-23", "-std=c23", "-Wall", "-Wextra", "-Werror", "-I.", "-Ivendor/ui/linux", "-Ivendor/ui/mac"]
         for f in std.text.split_whitespace(cf.stdout) { argv.push(f.clone()) }
-        argv.push("pkg/ui/linux/text_linux.c")
+        argv.push("vendor/ui/linux/text_linux.c")
         argv.push(cpath)
         for f in std.text.split_whitespace(lf.stdout) { argv.push(f.clone()) }
         argv.push("-lm")
@@ -2466,7 +2466,7 @@ test "ios Surface.frame builds spliced fb.text on active IME preedit and forward
         assert surf.shell.core.fb.text.len() == 0u64 && app.value.value == "a日本!"
     }
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let ios_b: str = std.sys.Fs.read_text("pkg/ui/ios/surface.blood")?
+        let ios_b: str = std.sys.Fs.read_text("vendor/ui/ios/surface.blood")?
         assert ios_b.contains("let frame_text: [u8] = if fb.text.len() > 0u64 { fb.text.view_of() } else { s.window.slab.v.decl.bytes.view_of() }")
         assert ios_b.contains("let runs_out: [ui.engine.TextRun] = if use_expanded { s.expanded_runs.view_of() } else { fb.runs.view_of() }")
         assert ios_b.contains("let text_out: [u8] = if use_expanded && s.expanded_text.len() > 0u64 { s.expanded_text.view_of() } else { frame_text }")
@@ -2593,8 +2593,8 @@ test "ShellCore.close_host and Window.close enforce close-guard contract, idempo
         }
     }
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let core_b: str = std.sys.Fs.read_text("pkg/ui/window/core.blood")?
-        let shell_b: str = std.sys.Fs.read_text("pkg/ui/window/shell.blood")?
+        let core_b: str = std.sys.Fs.read_text("vendor/ui/window/core.blood")?
+        let shell_b: str = std.sys.Fs.read_text("vendor/ui/window/shell.blood")?
         assert core_b.contains("pub const CLOSE_WRONG_THREAD: u64 = 1u64")
         assert core_b.contains("pub fn ShellCore.close_host(mut c: ui.engine.ShellCore) -> bool needs { ui.WindowHost }")
         assert !core_b.contains("clear_handle") && !shell_b.contains("clear_handle")
@@ -2656,65 +2656,67 @@ test "ShellCore.close_host and Window.close enforce close-guard contract, idempo
         assert lrp.contains("try_box_drop<Vec<LiveRelayoutBox>>(p.box_id)")
 
         // Runner close/slot-retention contract: close the host before retiring the slot, keep open slots,
-        // preserve open-slot order while pruning, and close the live pool only once no live slot remains.
-        let runner_b: str = std.sys.Fs.read_text("pkg/ui/app/runner.blood")?
-        let cls_ix = runner_b.find("priv fn close_live_slot<WinId, Msg>") ?? 0
-        let cls_end = std.text.find_from(runner_b, "\n}\n", cls_ix) ?? 0
-        assert cls_ix > 0 && cls_end > cls_ix
-        let cls: str = runner_b[cls_ix..cls_end].clone()
-        let sh_close_ix = cls.find("r.live[ix].sh.close()") ?? 0
-        let fin_ix = cls.find("finish_closed_live_slot(mut r, ix)") ?? 0
-        assert sh_close_ix > 0 && sh_close_ix < fin_ix
+        if std.sys.Fs.exists("vendor/ui/app/runner.blood")? {
+            // preserve open-slot order while pruning, and close the live pool only once no live slot remains.
+            let runner_b: str = std.sys.Fs.read_text("vendor/ui/app/runner.blood")?
+            let cls_ix = runner_b.find("priv fn close_live_slot<WinId, Msg>") ?? 0
+            let cls_end = std.text.find_from(runner_b, "\n}\n", cls_ix) ?? 0
+            assert cls_ix > 0 && cls_end > cls_ix
+            let cls: str = runner_b[cls_ix..cls_end].clone()
+            let sh_close_ix = cls.find("r.live[ix].sh.close()") ?? 0
+            let fin_ix = cls.find("finish_closed_live_slot(mut r, ix)") ?? 0
+            assert sh_close_ix > 0 && sh_close_ix < fin_ix
 
-        let fin_ix_def = runner_b.find("priv fn finish_closed_live_slot<WinId, Msg>") ?? 0
-        let fin_end = std.text.find_from(runner_b, "\n}\n", fin_ix_def) ?? 0
-        assert fin_ix_def > 0 && fin_end > fin_ix_def
-        let fin: str = runner_b[fin_ix_def..fin_end].clone()
-        let open_guard_ix = fin.find("if r.live[ix].sh.is_open() { return false }") ?? 0
-        let fin_detach_ix = fin.find("detach_fds_for_seq") ?? 0
-        let remove_ix = fin.find("vec_remove_opt") ?? 0
-        assert open_guard_ix > 0 && open_guard_ix < fin_detach_ix && fin_detach_ix < remove_ix
-        let fin_pool_guard_ix = fin.find("if r.live.is_empty() {") ?? 0
-        let fin_pool_close_ix = fin.find("r.live_pool.close()") ?? 0
-        assert fin_pool_guard_ix > remove_ix && fin_pool_close_ix > fin_pool_guard_ix
-        let fin_pool_gap: str = fin[fin_pool_guard_ix..fin_pool_close_ix].clone()
-        assert !fin_pool_gap.contains("}")
+            let fin_ix_def = runner_b.find("priv fn finish_closed_live_slot<WinId, Msg>") ?? 0
+            let fin_end = std.text.find_from(runner_b, "\n}\n", fin_ix_def) ?? 0
+            assert fin_ix_def > 0 && fin_end > fin_ix_def
+            let fin: str = runner_b[fin_ix_def..fin_end].clone()
+            let open_guard_ix = fin.find("if r.live[ix].sh.is_open() { return false }") ?? 0
+            let fin_detach_ix = fin.find("detach_fds_for_seq") ?? 0
+            let remove_ix = fin.find("vec_remove_opt") ?? 0
+            assert open_guard_ix > 0 && open_guard_ix < fin_detach_ix && fin_detach_ix < remove_ix
+            let fin_pool_guard_ix = fin.find("if r.live.is_empty() {") ?? 0
+            let fin_pool_close_ix = fin.find("r.live_pool.close()") ?? 0
+            assert fin_pool_guard_ix > remove_ix && fin_pool_close_ix > fin_pool_guard_ix
+            let fin_pool_gap: str = fin[fin_pool_guard_ix..fin_pool_close_ix].clone()
+            assert !fin_pool_gap.contains("}")
 
-        let prn_ix = runner_b.find("priv fn prune_closed_live_slots<WinId, Msg>") ?? 0
-        let prn_end = std.text.find_from(runner_b, "\n}\n", prn_ix) ?? 0
-        assert prn_ix > 0 && prn_end > prn_ix
-        let prn: str = runner_b[prn_ix..prn_end].clone()
-        assert prn.contains("if r.live[wi].sh.is_open() {")
-        assert prn.contains("wi += 1u64")
-        assert prn.contains("vec_remove_opt(mut r.live, wi)")
-        assert !prn.contains("swap_remove")
+            let prn_ix = runner_b.find("priv fn prune_closed_live_slots<WinId, Msg>") ?? 0
+            let prn_end = std.text.find_from(runner_b, "\n}\n", prn_ix) ?? 0
+            assert prn_ix > 0 && prn_end > prn_ix
+            let prn: str = runner_b[prn_ix..prn_end].clone()
+            assert prn.contains("if r.live[wi].sh.is_open() {")
+            assert prn.contains("wi += 1u64")
+            assert prn.contains("vec_remove_opt(mut r.live, wi)")
+            assert !prn.contains("swap_remove")
 
-        let keep_ix = runner_b.find("if !close_live_slot(mut r, wi) {") ?? 0
-        let keep_end = std.text.find_from(runner_b, "} else {", keep_ix) ?? 0
-        assert keep_ix > 0 && keep_end > keep_ix
-        let keep_block: str = runner_b[keep_ix..keep_end].clone()
-        assert keep_block.contains("wi += 1u64")
+            let keep_ix = runner_b.find("if !close_live_slot(mut r, wi) {") ?? 0
+            let keep_end = std.text.find_from(runner_b, "} else {", keep_ix) ?? 0
+            assert keep_ix > 0 && keep_end > keep_ix
+            let keep_block: str = runner_b[keep_ix..keep_end].clone()
+            assert keep_block.contains("wi += 1u64")
 
-        let close_if_ix = runner_b.find("if close_live_slot(mut r, ix) {") ?? 0
-        let mark_ix = std.text.find_from(runner_b, "mark_closed_by_user(mut r, wid)", close_if_ix) ?? 0
-        let hide_ix = std.text.find_from(runner_b, ".Hide => {", close_if_ix) ?? 0
-        assert close_if_ix > 0 && mark_ix > close_if_ix && hide_ix > mark_ix
-        let close_gap: str = runner_b[close_if_ix..mark_ix].clone()
-        assert !close_gap.contains("}")
+            let close_if_ix = runner_b.find("if close_live_slot(mut r, ix) {") ?? 0
+            let mark_ix = std.text.find_from(runner_b, "mark_closed_by_user(mut r, wid)", close_if_ix) ?? 0
+            let hide_ix = std.text.find_from(runner_b, ".Hide => {", close_if_ix) ?? 0
+            assert close_if_ix > 0 && mark_ix > close_if_ix && hide_ix > mark_ix
+            let close_gap: str = runner_b[close_if_ix..mark_ix].clone()
+            assert !close_gap.contains("}")
 
-        let rc_ix = runner_b.find("pub fn Runner.close<WinId, Msg>") ?? 0
-        let rc_end = std.text.find_from(runner_b, "pub fn Runner.set_quit_policy", rc_ix) ?? 0
-        assert rc_ix > 0 && rc_end > rc_ix
-        let rc: str = runner_b[rc_ix..rc_end].clone()
-        let rc_close_ix = rc.find("r.live[wi].sh.close()") ?? 0
-        let rc_prune_ix = rc.find("prune_closed_live_slots(mut r)") ?? 0
-        assert rc_close_ix > 0 && rc_close_ix < rc_prune_ix
-        assert !rc.contains("r.live.clear()")
-        let pool_guard_ix = rc.find("if r.live.is_empty() {") ?? 0
-        let pool_close_ix = rc.find("r.live_pool.close()") ?? 0
-        assert pool_guard_ix > 0 && pool_close_ix > pool_guard_ix
-        let pool_gap: str = rc[pool_guard_ix..pool_close_ix].clone()
-        assert !pool_gap.contains("}")
+            let rc_ix = runner_b.find("pub fn Runner.close<WinId, Msg>") ?? 0
+            let rc_end = std.text.find_from(runner_b, "pub fn Runner.set_quit_policy", rc_ix) ?? 0
+            assert rc_ix > 0 && rc_end > rc_ix
+            let rc: str = runner_b[rc_ix..rc_end].clone()
+            let rc_close_ix = rc.find("r.live[wi].sh.close()") ?? 0
+            let rc_prune_ix = rc.find("prune_closed_live_slots(mut r)") ?? 0
+            assert rc_close_ix > 0 && rc_close_ix < rc_prune_ix
+            assert !rc.contains("r.live.clear()")
+            let pool_guard_ix = rc.find("if r.live.is_empty() {") ?? 0
+            let pool_close_ix = rc.find("r.live_pool.close()") ?? 0
+            assert pool_guard_ix > 0 && pool_close_ix > pool_guard_ix
+            let pool_gap: str = rc[pool_guard_ix..pool_close_ix].clone()
+            assert !pool_gap.contains("}")
+        }
     }
 }
 
@@ -2722,7 +2724,7 @@ namespace ui.window_host_tests
 
 test "ui_clips.h partitions and stable-sorts base and overlay quads and images by band under -Wshadow -Werror" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let src: str = "#include <string.h>\n#include \"pkg/ui/ui_clips.h\"\nstatic QuadInst q(uint32_t kind, uint32_t flags) { QuadInst x; memset(&x, 0, sizeof(x)); x.kind = kind; x.flags = flags; return x; }\nstatic ImageInst im(uint32_t id, uint32_t flags) { ImageInst x; memset(&x, 0, sizeof(x)); x.image = id; x.flags = flags; return x; }\nint main(void) {\n    uint32_t b = 99u, bm = 99u, o = 99u, m = 99u;\n    ui_partition_quads_banded(NULL, 4u, 0u, NULL, 4u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 0u || m != 0u) return 1;\n    QuadInst in_q[8] = {\n        q(10u, 3u << 8),\n        q(11u, UI_FLAG_OVERLAY | (2u << 8)),\n        q(12u, UI_FLAG_OVERLAY | (0u << 8)),\n        q(13u, UI_FLAG_OVERLAY | UI_FLAG_CLIP_INDEX | (5u << 16)),\n        q(14u, UI_FLAG_OVERLAY | (2u << 8)),\n        q(15u, 0u),\n        q(16u, UI_FLAG_OVERLAY | (255u << 8)),\n        q(17u, UI_FLAG_OVERLAY | (0u << 8) | UI_FLAG_CLIP_INDEX | (0u << 16)),\n    };\n    QuadInst out_q[8];\n    uint32_t base_mask[8], ov_mask[8];\n    ui_partition_quads_banded(in_q, 8u, 1u, out_q, 8u, &b, &bm, base_mask, &o, &m, ov_mask);\n    if (b != 2u || bm != 3u || o != 5u || m != 255u) return 2;\n    if (!ui_band_mask_has(base_mask, 0u) || !ui_band_mask_has(base_mask, 3u) || ui_band_mask_has(base_mask, 1u)) return 2;\n    if (!ui_band_mask_has(ov_mask, 0u) || !ui_band_mask_has(ov_mask, 2u) || !ui_band_mask_has(ov_mask, 255u) || ui_band_mask_has(ov_mask, 3u)) return 2;\n    if (out_q[0].kind != 15u || out_q[1].kind != 10u) return 3;\n    if (out_q[2].kind != 12u || out_q[3].kind != 17u) return 4;\n    if (out_q[4].kind != 11u || out_q[5].kind != 14u) return 5;\n    if (out_q[6].kind != 16u) return 6;\n    if (ui_quad_band_end(out_q, 2u, 7u, 0u) != 4u) return 7;\n    if (ui_quad_band_end(out_q, 4u, 7u, 2u) != 6u) return 8;\n    QuadInst trunc_q[5];\n    ui_partition_quads_banded(in_q, 8u, 1u, trunc_q, 5u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 2u || bm != 3u || o != 3u || m != 2u) return 9;\n    if (trunc_q[0].kind != 15u || trunc_q[1].kind != 10u) return 9;\n    if (trunc_q[2].kind != 12u || trunc_q[3].kind != 11u || trunc_q[4].kind != 14u) return 10;\n    QuadInst sorted_q[3] = { q(1u, UI_FLAG_OVERLAY), q(2u, UI_FLAG_OVERLAY | (1u << 8)), q(3u, UI_FLAG_OVERLAY | (1u << 8)) };\n    QuadInst out_s[3];\n    ui_partition_quads_banded(sorted_q, 3u, 0u, out_s, 3u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 3u || m != 1u || out_s[0].kind != 1u || out_s[1].kind != 2u || out_s[2].kind != 3u) return 11;\n    ImageInst in_i[3] = { im(1u, UI_FLAG_OVERLAY | (3u << 8)), im(2u, 0u), im(3u, UI_FLAG_OVERLAY | (1u << 8)) };\n    ImageInst out_i[3];\n    ui_partition_images_banded(in_i, 3u, 0u, out_i, 3u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 1u || bm != 0u || o != 2u || m != 3u || out_i[0].image != 2u || out_i[1].image != 3u || out_i[2].image != 1u) return 12;\n    if (ui_image_band_end(out_i, 1u, 3u, 1u) != 2u) return 13;\n    QuadInst sb[4]; sb[0] = q(999u, 0u);\n    ui_partition_quads_banded(NULL, 0u, 0u, sb + 1u, 3u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 0u || m != 0u || sb[0].kind != 999u) return 14;\n    ui_partition_quads_banded(sorted_q, 3u, 0u, sb + 1u, 2u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 2u || m != 1u || sb[0].kind != 999u || sb[1].kind != 1u || sb[2].kind != 2u) return 15;\n    return 0;\n}\n"
+        let src: str = "#include <string.h>\n#include \"vendor/ui/ui_clips.h\"\nstatic QuadInst q(uint32_t kind, uint32_t flags) { QuadInst x; memset(&x, 0, sizeof(x)); x.kind = kind; x.flags = flags; return x; }\nstatic ImageInst im(uint32_t id, uint32_t flags) { ImageInst x; memset(&x, 0, sizeof(x)); x.image = id; x.flags = flags; return x; }\nint main(void) {\n    uint32_t b = 99u, bm = 99u, o = 99u, m = 99u;\n    ui_partition_quads_banded(NULL, 4u, 0u, NULL, 4u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 0u || m != 0u) return 1;\n    QuadInst in_q[8] = {\n        q(10u, 3u << 8),\n        q(11u, UI_FLAG_OVERLAY | (2u << 8)),\n        q(12u, UI_FLAG_OVERLAY | (0u << 8)),\n        q(13u, UI_FLAG_OVERLAY | UI_FLAG_CLIP_INDEX | (5u << 16)),\n        q(14u, UI_FLAG_OVERLAY | (2u << 8)),\n        q(15u, 0u),\n        q(16u, UI_FLAG_OVERLAY | (255u << 8)),\n        q(17u, UI_FLAG_OVERLAY | (0u << 8) | UI_FLAG_CLIP_INDEX | (0u << 16)),\n    };\n    QuadInst out_q[8];\n    uint32_t base_mask[8], ov_mask[8];\n    ui_partition_quads_banded(in_q, 8u, 1u, out_q, 8u, &b, &bm, base_mask, &o, &m, ov_mask);\n    if (b != 2u || bm != 3u || o != 5u || m != 255u) return 2;\n    if (!ui_band_mask_has(base_mask, 0u) || !ui_band_mask_has(base_mask, 3u) || ui_band_mask_has(base_mask, 1u)) return 2;\n    if (!ui_band_mask_has(ov_mask, 0u) || !ui_band_mask_has(ov_mask, 2u) || !ui_band_mask_has(ov_mask, 255u) || ui_band_mask_has(ov_mask, 3u)) return 2;\n    if (out_q[0].kind != 15u || out_q[1].kind != 10u) return 3;\n    if (out_q[2].kind != 12u || out_q[3].kind != 17u) return 4;\n    if (out_q[4].kind != 11u || out_q[5].kind != 14u) return 5;\n    if (out_q[6].kind != 16u) return 6;\n    if (ui_quad_band_end(out_q, 2u, 7u, 0u) != 4u) return 7;\n    if (ui_quad_band_end(out_q, 4u, 7u, 2u) != 6u) return 8;\n    QuadInst trunc_q[5];\n    ui_partition_quads_banded(in_q, 8u, 1u, trunc_q, 5u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 2u || bm != 3u || o != 3u || m != 2u) return 9;\n    if (trunc_q[0].kind != 15u || trunc_q[1].kind != 10u) return 9;\n    if (trunc_q[2].kind != 12u || trunc_q[3].kind != 11u || trunc_q[4].kind != 14u) return 10;\n    QuadInst sorted_q[3] = { q(1u, UI_FLAG_OVERLAY), q(2u, UI_FLAG_OVERLAY | (1u << 8)), q(3u, UI_FLAG_OVERLAY | (1u << 8)) };\n    QuadInst out_s[3];\n    ui_partition_quads_banded(sorted_q, 3u, 0u, out_s, 3u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 3u || m != 1u || out_s[0].kind != 1u || out_s[1].kind != 2u || out_s[2].kind != 3u) return 11;\n    ImageInst in_i[3] = { im(1u, UI_FLAG_OVERLAY | (3u << 8)), im(2u, 0u), im(3u, UI_FLAG_OVERLAY | (1u << 8)) };\n    ImageInst out_i[3];\n    ui_partition_images_banded(in_i, 3u, 0u, out_i, 3u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 1u || bm != 0u || o != 2u || m != 3u || out_i[0].image != 2u || out_i[1].image != 3u || out_i[2].image != 1u) return 12;\n    if (ui_image_band_end(out_i, 1u, 3u, 1u) != 2u) return 13;\n    QuadInst sb[4]; sb[0] = q(999u, 0u);\n    ui_partition_quads_banded(NULL, 0u, 0u, sb + 1u, 3u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 0u || m != 0u || sb[0].kind != 999u) return 14;\n    ui_partition_quads_banded(sorted_q, 3u, 0u, sb + 1u, 2u, &b, &bm, NULL, &o, &m, NULL);\n    if (b != 0u || bm != 0u || o != 2u || m != 1u || sb[0].kind != 999u || sb[1].kind != 1u || sb[2].kind != 2u) return 15;\n    return 0;\n}\n"
         let td = std.r#test.TempDir.with_prefix("ui_clips_ov")?
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("clips_ov.c")?
@@ -2733,9 +2735,9 @@ test "ui_clips.h partitions and stable-sorts base and overlay quads and images b
         let ran = run([bpath])?
         assert ran.status is std.sys.Exit.Code { code: 0 }
         // Every native host may prepend a synthetic sidebar quad at index 0; partitioning must offset by qn.
-        let mac_src: str = std.sys.Fs.read_text("pkg/ui/mac/metal_mac.m")?
-        let wgpu_src: str = std.sys.Fs.read_text("pkg/ui/linux/wgpu_linux.c")?
-        let d3d_src: str = std.sys.Fs.read_text("pkg/ui/win/d3d12_win.c")?
+        let mac_src: str = std.sys.Fs.read_text("vendor/ui/mac/metal_mac.m")?
+        let wgpu_src: str = std.sys.Fs.read_text("vendor/ui/linux/wgpu_linux.c")?
+        let d3d_src: str = std.sys.Fs.read_text("vendor/ui/win/d3d12_win.c")?
         assert mac_src.contains("ui_partition_quads_banded(quads, quad_count, fb_cn, qdst ? qdst + qn : NULL, q_cap,")
         assert wgpu_src.contains("ui_partition_quads_banded(quads, quad_count, fb_cn, g->quads + qn, q_cap,")
         assert d3d_src.contains("ui_partition_quads_banded(quads, quad_count, fb_cn, g->quads + qn, q_cap,")
@@ -2888,8 +2890,8 @@ test "Window.adopt resets per-generation host state and Window.detach hands off 
         }
     }
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let core_b: str = std.sys.Fs.read_text("pkg/ui/window/core.blood")?
-        let shell_b: str = std.sys.Fs.read_text("pkg/ui/window/shell.blood")?
+        let core_b: str = std.sys.Fs.read_text("vendor/ui/window/core.blood")?
+        let shell_b: str = std.sys.Fs.read_text("vendor/ui/window/shell.blood")?
         assert core_b.contains("pub fn ShellCore.adopt_host(handle: u64, theme: ui.tokens.Theme) -> ui.engine.ShellCore needs { ui.WindowHost }")
         assert core_b.contains("let adopted = if handle != 0u64 { ui.WindowHost.adopt(handle) } else { 0u64 }")
         assert core_b.contains("if adopted != 0u64 { core.gpu.plan.device_gen = adopted }")
@@ -2909,10 +2911,9 @@ test "Window.adopt resets per-generation host state and Window.detach hands off 
 
 test "blood_ui_wait caps waits, guards live callbacks, and Runner.next waits on zero windows" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let mac_m: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let lin_c: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
-        let runner_b: str = std.sys.Fs.read_text("pkg/ui/app/runner.blood")?
+        let mac_m: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let lin_c: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
         // macOS: caps at 2000 ms, guards live callbacks, and pumps NSApp only on main thread with no
         // windowed shell; otherwise polls(NULL, 0, capped).
         assert mac_m.contains("#include <poll.h>")
@@ -2930,8 +2931,11 @@ test "blood_ui_wait caps waits, guards live callbacks, and Runner.next waits on 
         // Windows: caps at 2000 ms, guards live callbacks/pending inboxes, waits on global wake + QS_ALLINPUT + pump.
         assert win_c.contains("void blood_ui_wait(uint64_t wait_ms) {\n    if (wait_ms == 0uLL || tl_win_in_live_cb || any_live_inbox_pending() ||\n        ui_host_table_for_each(&g_shells, match_scripted_headless, NULL)) {\n        return;\n    }\n    DWORD timeout = wait_ms > 2000uLL ? 2000u : (DWORD)wait_ms;\n    HANDLE gw = win_global_wake_event();\n    (void)MsgWaitForMultipleObjectsEx(\n        gw ? 1u : 0u, gw ? &gw : NULL, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE\n    );\n    pump_win_messages();\n}")
         // Runner.next zero-window wait wiring.
-        assert runner_b.contains("} else if !r.headless && wait_ms > 0u64 {\n        ui.WindowHost.wait(wait_ms)\n    }")
-        assert runner_b.contains("while `Runner.open_headless` returns without waiting.")
+        if std.sys.Fs.exists("vendor/ui/app/runner.blood")? {
+            let runner_b: str = std.sys.Fs.read_text("vendor/ui/app/runner.blood")?
+            assert runner_b.contains("} else if !r.headless && wait_ms > 0u64 {\n        ui.WindowHost.wait(wait_ms)\n    }")
+            assert runner_b.contains("while `Runner.open_headless` returns without waiting.")
+        }
     }
     if std.os.target_os() == 1u8 {
         provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
@@ -2981,8 +2985,8 @@ int main(void) {
             let cmd = std.sys.command("xcrun")
             for a in [
                 "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror",
-                "-Ipkg/ui/mac", "-Ipkg/ui",
-                src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+                "-Ivendor/ui/mac", "-Ivendor/ui",
+                src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
                 "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
                 "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
                 "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),

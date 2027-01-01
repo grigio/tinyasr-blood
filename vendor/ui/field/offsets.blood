@@ -151,6 +151,30 @@ priv fn bidi_layout(text: Vec<u8>, bytes: Vec<u64>, base: u8, mut out: Vec<f32>)
         let rw: f32 = 0.0
         if hi - lo == 1u64 {
             rw = bidi_measure(text, bytes[lo], bytes[hi])
+        } else if rtl {
+            // Place RTL stops from the run's left edge by measuring suffixes. Prefix
+            // widths can exceed the full run width when a font changes Arabic joining
+            // forms at word ends, which would clamp interior stops together.
+            let first = lo + 1u64
+            let cend = hi
+            let run_base: f32 = 0.0
+            let k = hi
+            while k > lo {
+                k = k - 1u64
+                if cend > k + 1u64 && bytes[cend] - bytes[k] > BIDI_CHUNK {
+                    cend = k + 1u64
+                    run_base = out[cend]
+                }
+                let w = run_base + bidi_measure(text, bytes[k], bytes[cend])
+                if k == lo {
+                    rw = w
+                } else {
+                    out[k] = w
+                }
+            }
+            for i in first..hi {
+                out[i] = pen + out[i]
+            }
         } else {
             let run_base: f32 = 0.0
             let cstart = lo
@@ -165,12 +189,7 @@ priv fn bidi_layout(text: Vec<u8>, bytes: Vec<u64>, base: u8, mut out: Vec<f32>)
                 if k < hi { out[k] = w } else { rw = w }
             }
             for k in first..hi {
-                if rtl {
-                    let local = if out[k] > rw { rw } else { out[k] }
-                    out[k] = pen + (rw - local)
-                } else {
-                    out[k] = pen + out[k]
-                }
+                out[k] = pen + out[k]
             }
         }
         if lo > 0u64 && vr.level < lvl[lo - 1u64] {

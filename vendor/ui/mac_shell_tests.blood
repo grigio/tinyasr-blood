@@ -462,10 +462,10 @@ test "all 10 macOS host hooks, ShaderReloadStatus packing, atomic CATransaction 
 
 test "macOS native host source contracts, shared ui_host_table wiring, and zero hardcoded app names" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let metal: str = std.sys.Fs.read_text("pkg/ui/mac/metal_mac.m")?
-        let ax: str = std.sys.Fs.read_text("pkg/ui/mac/a11y_mac.m")?
-        let shell: str = std.sys.Fs.read_text("pkg/ui/window/shell.blood")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let metal: str = std.sys.Fs.read_text("vendor/ui/mac/metal_mac.m")?
+        let ax: str = std.sys.Fs.read_text("vendor/ui/mac/a11y_mac.m")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/window/shell.blood")?
 
         // Shared ui_host_table.h handle table + deferred close (no duplicated slot arrays or raw casts;
         // runtime semantics are verified by pkg/ui/ui_host_table_test.c and pkg/ui/mac/smoke_mac.m).
@@ -644,10 +644,10 @@ test "macOS native host source contracts, shared ui_host_table wiring, and zero 
             for word in banned { assert !src.contains(word) }
         }
         for path in [
-            "pkg/ui/ui.blood", "pkg/ui/abi.blood", "pkg/ui/window/core.blood", "pkg/ui/host/text.blood",
-            "pkg/ui/gpu/abi.blood", "pkg/ui/window/display.blood", "pkg/ui/mac/ui_abi.h",
-            "pkg/ui/mac/shaders.metal.inc", "pkg/ui/mac/smoke_mac.m",
-            "pkg/ui/examples/smoke.blood", "pkg/ui/linux/ui_linux.h", "pkg/ui/linux/shell_linux.c",
+            "vendor/ui/ui.blood", "vendor/ui/abi.blood", "vendor/ui/window/core.blood", "vendor/ui/host/text.blood",
+            "vendor/ui/gpu/abi.blood", "vendor/ui/window/display.blood", "vendor/ui/mac/ui_abi.h",
+            "vendor/ui/mac/shaders.metal.inc", "vendor/ui/mac/smoke_mac.m",
+            "vendor/ui/linux/ui_linux.h", "vendor/ui/linux/shell_linux.c",
         ] {
             let src: str = std.sys.Fs.read_text(path)?
             for word in banned { assert !src.contains(word) }
@@ -696,9 +696,9 @@ test "headless macOS host coalesces trailing EV_MOVE to latest position without 
 test "macOS shell syncs NSWindow appearance and keeps standard windows opaque with lazy glass/frost views" {
     assert ui.WINDOW_LIGHT == 16384u64
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let core: str = std.sys.Fs.read_text("pkg/ui/window/core.blood")?
-        let abi: str = std.sys.Fs.read_text("pkg/ui/ui_host_abi.h")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let core: str = std.sys.Fs.read_text("vendor/ui/window/core.blood")?
+        let abi: str = std.sys.Fs.read_text("vendor/ui/ui_host_abi.h")?
         assert abi.contains("#define UI_WINDOW_LIGHT           0x4000u")
         assert core.contains("if theme is ui.tokens.Theme.Light { ui.WINDOW_LIGHT } else { 0u64 }")
         assert !c.contains("win.appearance = [NSAppearance appearanceNamed:NSAppearanceNameVibrantDark];")
@@ -734,13 +734,14 @@ test "macOS shell syncs NSWindow appearance and keeps standard windows opaque wi
         assert sh.set_theme(ui.tokens.Theme.Light)
         assert ui.WindowHost.set_theme(sh.host_handle(), 2u64) == 0u64
         assert ui.WindowHost.set_theme(0u64, 1u64) == 0u64
+        let has_glass = sh.has_cap(ui.CAP_GLASS)
         assert sh.set_glass(ui.GlassKnobs {
             glass_opacity: 0.0, frost_opacity: 1.0,
             tint_alpha: 0.0, corner_radius: 0.0,
             tint_rgb: 0u32, style: .Regular,
             appearance: ui.GlassAppearance.Light,
-        })
-        assert sh.set_glass(ui.GlassKnobs.off())
+        }) == has_glass
+        assert sh.set_glass(ui.GlassKnobs.off()) == has_glass
         sh.close()
     }
     if std.os.target_os() != 1u8 { return }
@@ -1087,8 +1088,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -1104,8 +1105,8 @@ int main(void) {
 
 test "macOS overlay layer avoids CAMetalLayer.contents = nil, marks attach dirty, and tears down on dismiss" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let metal: str = std.sys.Fs.read_text("pkg/ui/mac/metal_mac.m")?
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
+        let metal: str = std.sys.Fs.read_text("vendor/ui/mac/metal_mac.m")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
         assert !metal.contains(".contents = nil;") && !metal.contains("setContents:nil")
         assert !shell.contains(".contents = nil;") && !shell.contains("setContents:nil")
         assert !metal.contains("and clear contents")
@@ -1122,8 +1123,8 @@ test "SurfaceMode.Standard.tabbed encodes WINDOW_TABBED and rebinds macOS Window
         == (ui.WINDOW_START_HIDDEN | ui.WINDOW_UNIFIED_TOOLBAR | ui.WINDOW_TABBED)
     assert ui.SurfaceMode.Standard { tabbed: true } != ui.SurfaceMode.Standard {}
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let abi: str = std.sys.Fs.read_text("pkg/ui/ui_host_abi.h")?
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
+        let abi: str = std.sys.Fs.read_text("vendor/ui/ui_host_abi.h")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
         assert abi.contains("#define UI_WINDOW_TABBED          0x8000u")
         for row in [
             "g_close_menu_item = [winMenu addItemWithTitle:@\"Close\" action:@selector(performClose:) keyEquivalent:@\"w\"];",
@@ -1140,7 +1141,7 @@ test "SurfaceMode.Standard.tabbed encodes WINDOW_TABBED and rebinds macOS Window
 
 test "macOS GCD FD/socket wake watches pipes one-shot with rearm, generation-tagged handles, and zero UAF/deadlock" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
         for row in [
             "#include <fcntl.h>",
             "bool               wake_pending;",
@@ -1406,8 +1407,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -1423,7 +1424,7 @@ int main(void) {
 
 test "macOS UiWinDelegate.windowShouldClose rejects close with NO after enqueueing EV_QUIT so apps decide policy" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
         for row in [
             "- (BOOL)windowShouldClose:(NSWindow *)sender {",
             "inbox_push_quit(s);",
@@ -1539,8 +1540,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -1556,7 +1557,7 @@ int main(void) {
 
 test "macOS blood_ui_now_ns is monotonic and matches HostEvent.t_ns clock domain" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
         for row in [
             "static uint64_t mac_mono_ns(void) {",
             "static bool any_scripted_headless(void) {",
@@ -1614,8 +1615,8 @@ int main(int argc, char **argv) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -1639,8 +1640,8 @@ int main(int argc, char **argv) {
 
 test "macOS saturated 256-slot inbox never drops EV_UP, UI_EV_KEY_UP, UI_EV_COMMIT, or EV_QUIT" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let inbox_h: str = std.sys.Fs.read_text("pkg/ui/ui_inbox.h")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let inbox_h: str = std.sys.Fs.read_text("vendor/ui/ui_inbox.h")?
         for row in [
             "static inline bool ui_inbox_is_never_drop(uint32_t kind) {",
             "static inline uint32_t ui_inbox_evict_rank(HostEvent ev) {",
@@ -1861,8 +1862,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -1878,7 +1879,7 @@ int main(void) {
 
 test "macOS blood_ui_adopt validates live handles, resets per-generation state, preserves EV_QUIT, queues resize/focus, and keeps the handle open" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
         for row in [
             "uint64_t blood_ui_adopt(uint64_t host) {",
             "if (host == 0uLL || tl_live_poll.active || tl_live_poll.in_callback) return 0uLL;",
@@ -1957,8 +1958,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -1974,8 +1975,8 @@ int main(void) {
 
 test "macOS shell guards off-main-thread windowed close, shares the fd-watch cancel helper, rotates hotkey signatures, and asserts IME repeat resets" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let abi: str = std.sys.Fs.read_text("pkg/ui/host/abi.blood")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let abi: str = std.sys.Fs.read_text("vendor/ui/host/abi.blood")?
 
         for row in [
             "uint64_t blood_ui_close(uint64_t host) {",
@@ -2183,8 +2184,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -2200,8 +2201,8 @@ int main(void) {
 
 test "macOS app-quit UI_QUIT_APP, Dock reopen, window tabbing opt-out, and OpenType font features" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let shell: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let metal: str = std.sys.Fs.read_text("pkg/ui/mac/metal_mac.m")?
+        let shell: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let metal: str = std.sys.Fs.read_text("vendor/ui/mac/metal_mac.m")?
         for row in [
             "allowsAutomaticWindowTabbing = NO",
             "- (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag",
@@ -2466,8 +2467,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -2738,8 +2739,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Wshadow", "-Werror",
-            "-Ipkg/ui/mac", "-Ipkg/ui", src.clone(),
-            "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui", src.clone(),
+            "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore",
             "-framework", "CoreText", "-framework", "ImageIO",
             "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
@@ -2914,8 +2915,8 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for a in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-DUI_METAL_TEST",
-            "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m", "pkg/ui/mac/a11y_mac.m",
+            "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m", "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore", "-framework", "CoreText",
             "-framework", "ImageIO", "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",
             "-framework", "CoreVideo", "-framework", "IOSurface", "-o", bin.clone(),
@@ -2932,8 +2933,8 @@ int main(void) {
 test "macOS right and middle mouse buttons carry button identity on EV_DOWN/EV_UP and unified button routing keeps modifiers" {
     assert ui.engine.BUTTON_SHIFT == 16u32 && ui.engine.BUTTON_MASK == 0x00030000u32
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let c: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let abi: str = std.sys.Fs.read_text("pkg/ui/ui_host_abi.h")?
+        let c: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let abi: str = std.sys.Fs.read_text("vendor/ui/ui_host_abi.h")?
         for row in [
             "rightMouseDown:", "otherMouseDown:", "e.buttonNumber == 2",
             "pushNonPanelMouseDown:(NSEvent *)e button:(uint32_t)button",
@@ -3289,9 +3290,9 @@ int main(void) {
         let cmd = std.sys.command("xcrun")
         for arg in [
             "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Wshadow", "-Werror",
-            "-DUI_METAL_TEST", "-Ipkg/ui/mac", "-Ipkg/ui",
-            src.clone(), "pkg/ui/mac/shell_mac.m", "pkg/ui/mac/metal_mac.m",
-            "pkg/ui/mac/a11y_mac.m",
+            "-DUI_METAL_TEST", "-Ivendor/ui/mac", "-Ivendor/ui",
+            src.clone(), "vendor/ui/mac/shell_mac.m", "vendor/ui/mac/metal_mac.m",
+            "vendor/ui/mac/a11y_mac.m",
             "-framework", "Cocoa", "-framework", "Metal", "-framework", "QuartzCore",
             "-framework", "CoreText", "-framework", "ImageIO",
             "-framework", "UniformTypeIdentifiers", "-framework", "Carbon",

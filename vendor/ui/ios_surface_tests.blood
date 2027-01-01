@@ -296,8 +296,8 @@ test "BloodViewController.m links against iphonesimulator SDK and passes BloodSu
             let sim_built = run_proc([
                 "xcrun", "--sdk", "iphonesimulator", "clang", "-std=c23", "-fobjc-arc",
                 "-Wall", "-Wextra", "-Werror", "-target", "arm64-apple-ios17.4-simulator",
-                "-I", inc.clone(), "-I", "pkg/ui", "-I", "pkg/ui/ios", "-I", "pkg/ui/mac",
-                sim_drv, "pkg/ui/ios/BloodViewController.m", "pkg/ui/mac/metal_mac.m",
+                "-I", inc.clone(), "-I", "vendor/ui", "-I", "vendor/ui/ios", "-I", "vendor/ui/mac",
+                sim_drv, "vendor/ui/ios/BloodViewController.m", "vendor/ui/mac/metal_mac.m",
                 "-framework", "UIKit", "-framework", "Metal", "-framework", "QuartzCore",
                 "-framework", "CoreText", "-framework", "CoreGraphics", "-framework", "ImageIO",
                 "-framework", "UniformTypeIdentifiers", "-framework", "CoreVideo", "-framework", "IOSurface",
@@ -605,7 +605,7 @@ static inline void UIAccessibilityPostNotification(UIAccessibilityNotifications 
 - (void)viewDidLoad {}
 @end
 
-#import "pkg/ui/mac/ui_abi.h"
+#import "vendor/ui/mac/ui_abi.h"
 UiMetal *ui_metal_create(void *layer, uint32_t w, uint32_t h, float scale, bool headless) {
     (void)layer; (void)w; (void)h; (void)scale; (void)headless; return (UiMetal *)0x1;
 }
@@ -627,7 +627,7 @@ uint64_t ui_metal_render_frame(UiMetal *m, const QuadInst *q, uint32_t nq, const
 }
 void ui_metal_trace_sync_tx(UiMetal *m, uint32_t k, bool f, uint64_t t) { (void)m; (void)k; (void)f; (void)t; }
 
-#import "pkg/ui/ios/BloodViewController.m"
+#import "vendor/ui/ios/BloodViewController.m"
 
 typedef struct { uint32_t kind, mods; int32_t a, b; char text[128]; size_t text_len; } RecEv;
 static RecEv g_evs[64];
@@ -966,7 +966,7 @@ int main(void) {
 
         let built = run_proc([
             "xcrun", "clang", "-std=c23", "-fobjc-arc", "-Wall", "-Wextra", "-Werror",
-            "-I", inc, "-I", ".", "-I", "pkg/ui", "-I", "pkg/ui/ios", "-I", "pkg/ui/mac",
+            "-I", inc, "-I", ".", "-I", "vendor/ui", "-I", "vendor/ui/ios", "-I", "vendor/ui/mac",
             host_m, "-framework", "Foundation", "-framework", "CoreGraphics", "-framework", "QuartzCore",
             "-o", host_bin.clone(),
         ])?

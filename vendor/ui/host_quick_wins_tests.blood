@@ -301,11 +301,11 @@ test "host_clipboard_write rejects zero/headless handles and native hosts allow 
         }
     }
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let sf: str = std.sys.Fs.read_text("pkg/ui/slab/field.blood")?
-        let mac: str = std.sys.Fs.read_text("pkg/ui/mac/shell_mac.m")?
-        let lin: str = std.sys.Fs.read_text("pkg/ui/linux/shell_linux.c")?
-        let wl: str = std.sys.Fs.read_text("pkg/ui/linux/wayland_linux.c")?
-        let x11: str = std.sys.Fs.read_text("pkg/ui/linux/x11_linux.c")?
+        let sf: str = std.sys.Fs.read_text("vendor/ui/slab/field.blood")?
+        let mac: str = std.sys.Fs.read_text("vendor/ui/mac/shell_mac.m")?
+        let lin: str = std.sys.Fs.read_text("vendor/ui/linux/shell_linux.c")?
+        let wl: str = std.sys.Fs.read_text("vendor/ui/linux/wayland_linux.c")?
+        let x11: str = std.sys.Fs.read_text("vendor/ui/linux/x11_linux.c")?
 
         assert !sf.contains("if host == 0u64 || text.len == 0u64")
         assert mac.contains("if (!s || !s->window || (len > 0uLL && !text)) return 0;")
@@ -316,7 +316,7 @@ test "host_clipboard_write rejects zero/headless handles and native hosts allow 
         assert mac.contains("@selector(performMiniaturize:)") && mac.contains("@selector(performZoom:)") && mac.contains("@selector(performClose:)")
         assert mac.contains("by_menu = menu_bar_perform_key(e, !is_key && pass_close);")
         assert mac.contains("if (!bar || !e || e.type != NSEventTypeKeyDown) return false;")
-        let win: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+        let win: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
         assert mac.contains("getenv(\"BLOOD_UI_HEADLESS_SCRIPT\")")
         assert mac.contains("if (s->max_frames > 0)")
         assert lin.contains("getenv(\"BLOOD_UI_HEADLESS_SCRIPT\")")

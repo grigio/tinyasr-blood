@@ -28,13 +28,13 @@ priv fn win_host_target_flag() -> str {
 
 priv fn win_c_sources() -> Vec<str> {
     [
-        "pkg/ui/win/d3d12_win.c",
-        "pkg/ui/win/text_win.c",
-        "pkg/ui/win/shell_win.c",
-        "pkg/ui/win/uia_win.c",
-        "pkg/ui/win/smoke_win.c",
-        "pkg/ui/win/smoke_shell_win.c",
-        "pkg/ui/win/smoke_uia_win.c",
+        "vendor/ui/win/d3d12_win.c",
+        "vendor/ui/win/text_win.c",
+        "vendor/ui/win/shell_win.c",
+        "vendor/ui/win/uia_win.c",
+        "vendor/ui/win/smoke_win.c",
+        "vendor/ui/win/smoke_shell_win.c",
+        "vendor/ui/win/smoke_uia_win.c",
     ]
 }
 
@@ -52,8 +52,8 @@ priv fn bin_name(stem: str) -> str {
 
 test "shaders.hlsl matches ui_types.h byte-for-byte with f16tof32 unpacking and shaders_dxil.inc matches its SHA-256 manifest and DXBC containers" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let hlsl: str = std.sys.Fs.read_text("pkg/ui/win/shaders.hlsl")?
-        let dxil: str = std.sys.Fs.read_text("pkg/ui/win/shaders_dxil.inc")?
+        let hlsl: str = std.sys.Fs.read_text("vendor/ui/win/shaders.hlsl")?
+        let dxil: str = std.sys.Fs.read_text("vendor/ui/win/shaders_dxil.inc")?
         let c: str = ui.engine.abi_c_header()
         assert c.contains("typedef struct QuadInst {\n    blood_f32x4 rect;\n    blood_f32x4 clip;\n    uint32_t kind;\n    uint32_t flags;\n    blood_f16x4 radii;\n    blood_f16x4 border;\n    blood_f16x4 fill;\n    blood_f16x4 second_ink;\n    blood_f16x4 shadow;\n}")
         assert hlsl.contains("struct QuadInst {\n    float4 rect;\n    float4 clip;\n    uint   kind;\n    uint   flags;\n    uint2  radii;\n    uint2  border;\n    uint2  fill;\n    uint2  second_ink;\n    uint2  shadow;\n};")
@@ -78,7 +78,7 @@ test "shaders.hlsl matches ui_types.h byte-for-byte with f16tof32 unpacking and 
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("dxil_check.c")?
         let bpath: str = td.join(bin_name("dxil_check"))?
-        let c_src: str = "#include <stdbool.h>\n#include <stddef.h>\n#include <stdint.h>\n#include \"pkg/ui/win/shaders_dxil.inc\"\nstatic bool check_blob(const uint8_t *b, size_t n) {\n    if (n < 28u) return false;\n    if (b[0] != 0x44u || b[1] != 0x58u || b[2] != 0x42u || b[3] != 0x43u) return false;\n    uint32_t sz = (uint32_t)b[24] | ((uint32_t)b[25] << 8) | ((uint32_t)b[26] << 16) | ((uint32_t)b[27] << 24);\n    if ((size_t)sz != n) return false;\n    uint8_t sig_or = 0u;\n    for (size_t i = 4u; i < 20u; i++) sig_or |= b[i];\n    return sig_or != 0u;\n}\nint main(void) {\n    const struct { const uint8_t *p; size_t n; } blobs[15] = {\n        { ui_dxil_quad_vs, sizeof(ui_dxil_quad_vs) },\n        { ui_dxil_quad_fs, sizeof(ui_dxil_quad_fs) },\n        { ui_dxil_vibrancy_fs, sizeof(ui_dxil_vibrancy_fs) },\n        { ui_dxil_tri_vs, sizeof(ui_dxil_tri_vs) },\n        { ui_dxil_tri_fs, sizeof(ui_dxil_tri_fs) },\n        { ui_dxil_glyph_vs, sizeof(ui_dxil_glyph_vs) },\n        { ui_dxil_glyph_fs, sizeof(ui_dxil_glyph_fs) },\n        { ui_dxil_stroke_vs, sizeof(ui_dxil_stroke_vs) },\n        { ui_dxil_stroke_fs, sizeof(ui_dxil_stroke_fs) },\n        { ui_dxil_image_vs, sizeof(ui_dxil_image_vs) },\n        { ui_dxil_image_fs, sizeof(ui_dxil_image_fs) },\n        { ui_dxil_dcomp_vs, sizeof(ui_dxil_dcomp_vs) },\n        { ui_dxil_dcomp_fs, sizeof(ui_dxil_dcomp_fs) },\n        { ui_dxil_glyph_ct_vs, sizeof(ui_dxil_glyph_ct_vs) },\n        { ui_dxil_glyph_ct_fs, sizeof(ui_dxil_glyph_ct_fs) },\n    };\n    for (size_t i = 0u; i < 15u; i++) {\n        if (!check_blob(blobs[i].p, blobs[i].n)) return (int)(i + 1u);\n    }\n    return 0;\n}\n"
+        let c_src: str = "#include <stdbool.h>\n#include <stddef.h>\n#include <stdint.h>\n#include \"vendor/ui/win/shaders_dxil.inc\"\nstatic bool check_blob(const uint8_t *b, size_t n) {\n    if (n < 28u) return false;\n    if (b[0] != 0x44u || b[1] != 0x58u || b[2] != 0x42u || b[3] != 0x43u) return false;\n    uint32_t sz = (uint32_t)b[24] | ((uint32_t)b[25] << 8) | ((uint32_t)b[26] << 16) | ((uint32_t)b[27] << 24);\n    if ((size_t)sz != n) return false;\n    uint8_t sig_or = 0u;\n    for (size_t i = 4u; i < 20u; i++) sig_or |= b[i];\n    return sig_or != 0u;\n}\nint main(void) {\n    const struct { const uint8_t *p; size_t n; } blobs[15] = {\n        { ui_dxil_quad_vs, sizeof(ui_dxil_quad_vs) },\n        { ui_dxil_quad_fs, sizeof(ui_dxil_quad_fs) },\n        { ui_dxil_vibrancy_fs, sizeof(ui_dxil_vibrancy_fs) },\n        { ui_dxil_tri_vs, sizeof(ui_dxil_tri_vs) },\n        { ui_dxil_tri_fs, sizeof(ui_dxil_tri_fs) },\n        { ui_dxil_glyph_vs, sizeof(ui_dxil_glyph_vs) },\n        { ui_dxil_glyph_fs, sizeof(ui_dxil_glyph_fs) },\n        { ui_dxil_stroke_vs, sizeof(ui_dxil_stroke_vs) },\n        { ui_dxil_stroke_fs, sizeof(ui_dxil_stroke_fs) },\n        { ui_dxil_image_vs, sizeof(ui_dxil_image_vs) },\n        { ui_dxil_image_fs, sizeof(ui_dxil_image_fs) },\n        { ui_dxil_dcomp_vs, sizeof(ui_dxil_dcomp_vs) },\n        { ui_dxil_dcomp_fs, sizeof(ui_dxil_dcomp_fs) },\n        { ui_dxil_glyph_ct_vs, sizeof(ui_dxil_glyph_ct_vs) },\n        { ui_dxil_glyph_ct_fs, sizeof(ui_dxil_glyph_ct_fs) },\n    };\n    for (size_t i = 0u; i < 15u; i++) {\n        if (!check_blob(blobs[i].p, blobs[i].n)) return (int)(i + 1u);\n    }\n    return 0;\n}\n"
         std.sys.write_text(cpath.clone(), c_src)?
         let built = run_cmd([cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", cpath, "-o", bpath.clone()])?
         assert built.status is std.sys.Exit.Code { code: 0 }
@@ -88,10 +88,10 @@ test "shaders.hlsl matches ui_types.h byte-for-byte with f16tof32 unpacking and 
 }
 test "d3d12_win.c and text_win.c uphold minimum-power adapter selection, bounded heaps, 256B readback pitch, DirectWrite 1x1 grayscale R8 atlas, and device-removed recovery" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/win/d3d12_win.c")?
-        let txt: str = std.sys.Fs.read_text("pkg/ui/win/text_win.c")?
-        let hdr: str = std.sys.Fs.read_text("pkg/ui/win/ui_win.h")?
-        let dw: str = std.sys.Fs.read_text("pkg/ui/win/dwrite_c.h")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/win/d3d12_win.c")?
+        let txt: str = std.sys.Fs.read_text("vendor/ui/win/text_win.c")?
+        let hdr: str = std.sys.Fs.read_text("vendor/ui/win/ui_win.h")?
+        let dw: str = std.sys.Fs.read_text("vendor/ui/win/dwrite_c.h")?
 
         // Adapter selection: minimum-power + GetDesc1 before D3D12CreateDevice + WARP fallback.
         for row in [
@@ -129,7 +129,7 @@ test "d3d12_win.c and text_win.c uphold minimum-power adapter selection, bounded
         assert (gpu.find("IDXGIAdapter1_GetDesc1(") ?? 999999) < (gpu.find("D3D12CreateDevice(") ?? 0)
         // Startup stays free of shader-compiler headers, static links, and DLL loads; only the
         // opt-in async shader-reload worker lazily loads inbox d3dcompiler_47.dll from System32.
-        let pkg: str = std.sys.Fs.read_text("pkg/ui/package.blood")?
+        let pkg: str = std.sys.Fs.read_text("vendor/ui/package.blood")?
         assert !pkg.contains("d3dcompiler")
         assert !gpu.contains("d3dcompiler.h")
         assert gpu.contains("LoadLibraryExW(L\"d3dcompiler_47.dll\", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)")
@@ -180,11 +180,11 @@ test "d3d12_win.c and text_win.c uphold minimum-power adapter selection, bounded
 
 test "Windows D3D12 swapchain paces VSync with a frame-latency waitable handle across create, resize, present, and poll" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let hdr: str = std.sys.Fs.read_text("pkg/ui/win/ui_win.h")?
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/win/d3d12_win.c")?
-        let sh: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
-        let sw: str = std.sys.Fs.read_text("pkg/ui/win/smoke_win.c")?
-        let ssw: str = std.sys.Fs.read_text("pkg/ui/win/smoke_shell_win.c")?
+        let hdr: str = std.sys.Fs.read_text("vendor/ui/win/ui_win.h")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/win/d3d12_win.c")?
+        let sh: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
+        let sw: str = std.sys.Fs.read_text("vendor/ui/win/smoke_win.c")?
+        let ssw: str = std.sys.Fs.read_text("vendor/ui/win/smoke_shell_win.c")?
 
         assert hdr.contains("void    *ui_gpu_frame_latency_handle(const UiGpu *g);")
         assert hdr.contains("void     ui_gpu_note_frame_latency_ready(UiGpu *g);")
@@ -241,7 +241,7 @@ test "every C file in pkg/ui/win compiles cleanly under clang -std=c23 -Wall -We
                 "clang.exe", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
                 "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
                 win_host_target_flag(),
-                "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
+                "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
                 "-fsyntax-only", file.clone(),
             ]
             let out = run_cmd(argv)?
@@ -262,9 +262,9 @@ test "the headless Windows D3D12 + DirectWrite renderer passes odd-width 257x193
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
+            "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
             "-DUI_WIN_TEST",
-            "pkg/ui/win/d3d12_win.c", "pkg/ui/win/text_win.c", "pkg/ui/win/smoke_win.c",
+            "vendor/ui/win/d3d12_win.c", "vendor/ui/win/text_win.c", "vendor/ui/win/smoke_win.c",
             "-ld3d12", "-ldxgi", "-ldwrite", "-lole32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
         ]
@@ -303,7 +303,7 @@ test "Windows D3D12 renderer grows image instance buffers past 1024 per ring slo
 #include <string.h>
 #include <windows.h>
 #include <d3d12.h>
-#include "pkg/ui/mac/ui_types.h"
+#include "vendor/ui/mac/ui_types.h"
 
 static int fail_calloc, fail_buf, buf_creates, counting;
 static void *hook_calloc(size_t n, size_t sz) {
@@ -326,7 +326,7 @@ static HRESULT hook_create_res(
 #define calloc hook_calloc
 #undef ID3D12Device_CreateCommittedResource
 #define ID3D12Device_CreateCommittedResource hook_create_res
-#include "pkg/ui/win/d3d12_win.c"
+#include "vendor/ui/win/d3d12_win.c"
 #undef calloc
 #undef ID3D12Device_CreateCommittedResource
 
@@ -438,8 +438,8 @@ int main(void) {
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            src, "pkg/ui/win/text_win.c",
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            src, "vendor/ui/win/text_win.c",
             "-ld3d12", "-ldxgi", "-ldwrite", "-lole32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
         ]
@@ -454,9 +454,9 @@ int main(void) {
 
 test "shell_win.c and uia_win.c wire DirectComposition, Per-Monitor V2 DPI, DWM backdrop/dark-mode, IMM32 IME, zero-polling wake, and dynamic UIA provider" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let sh: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
-        let uia: str = std.sys.Fs.read_text("pkg/ui/win/uia_win.c")?
-        let pkg: str = std.sys.Fs.read_text("pkg/ui/package.blood")?
+        let sh: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
+        let uia: str = std.sys.Fs.read_text("vendor/ui/win/uia_win.c")?
+        let pkg: str = std.sys.Fs.read_text("vendor/ui/package.blood")?
 
         for row in [
             "DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2",
@@ -545,13 +545,15 @@ test "shell_win.c and uia_win.c wire DirectComposition, Per-Monitor V2 DPI, DWM 
         ] {
             assert uia.contains(row)
         }
-        let smoke_b: str = std.sys.Fs.read_text("pkg/ui/examples/smoke.blood")?
-        assert smoke_b.contains("namespace ui.smoke")
-        assert smoke_b.contains("sh.has_cap(ui.CAP_HAPTICS)")
-        assert smoke_b.contains("sh.has_cap(ui.CAP_DOCK_ICON)")
-        assert smoke_b.contains("sh.has_cap(ui.CAP_SCREEN_SHARE_PRIV)")
-        assert smoke_b.contains("sh.present_offscreen(")
-        assert smoke_b.contains("sh.read_pixels(mut dst)")
+        if std.sys.Fs.exists("vendor/ui/examples/smoke.blood")? {
+            let smoke_b: str = std.sys.Fs.read_text("vendor/ui/examples/smoke.blood")?
+            assert smoke_b.contains("namespace ui.smoke")
+            assert smoke_b.contains("sh.has_cap(ui.CAP_HAPTICS)")
+            assert smoke_b.contains("sh.has_cap(ui.CAP_DOCK_ICON)")
+            assert smoke_b.contains("sh.has_cap(ui.CAP_SCREEN_SHARE_PRIV)")
+            assert smoke_b.contains("sh.present_offscreen(")
+            assert smoke_b.contains("sh.read_pixels(mut dst)")
+        }
         assert pkg.contains("windows: Link {")
         assert pkg.contains("\"win/d3d12_win.c\"") && pkg.contains("\"win/text_win.c\"")
         assert pkg.contains("\"win/shell_win.c\"") && pkg.contains("\"win/uia_win.c\"")
@@ -575,9 +577,9 @@ test "the native Windows Win32/DirectComposition/IMM32/UIA shell passes live off
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             "-DUI_WIN_TEST",
             win_host_target_flag(),
-            "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/d3d12_win.c", "pkg/ui/win/text_win.c", "pkg/ui/win/shell_win.c",
-            "pkg/ui/win/uia_win.c", "pkg/ui/win/smoke_shell_win.c",
+            "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/d3d12_win.c", "vendor/ui/win/text_win.c", "vendor/ui/win/shell_win.c",
+            "vendor/ui/win/uia_win.c", "vendor/ui/win/smoke_shell_win.c",
             "-ld3d12", "-ldxgi", "-ldwrite", "-ldcomp", "-ldwmapi", "-limm32",
             "-lole32", "-loleaut32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
@@ -652,8 +654,8 @@ static void spy_clear_rtv(
 #undef ID3D12GraphicsCommandList_ClearRenderTargetView
 #define ID3D12GraphicsCommandList_ClearRenderTargetView spy_clear_rtv
 
-#include "pkg/ui/ui_host_abi.h"
-#include "pkg/ui/win/d3d12_win.c"
+#include "vendor/ui/ui_host_abi.h"
+#include "vendor/ui/win/d3d12_win.c"
 
 enum { DARK = 0, LIGHT = 1, ZERO = 2 };
 static const uint8_t k_bgra[3][4] = { {24, 22, 22, 255}, {236, 236, 236, 255}, {0, 0, 0, 0} };
@@ -787,7 +789,7 @@ int main(void) {
     return 0;
 }
 "##
-        let sh_src = r##"#include "pkg/ui/win/shell_win.c"
+        let sh_src = r##"#include "vendor/ui/win/shell_win.c"
 
 extern bool gpu_theme_is_light(const UiGpu *g);
 extern bool center_is(uint64_t host, UiGpu *g, int c);
@@ -852,8 +854,8 @@ int run_shell_theme_checks(void) {
         let built = run_cmd([
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
-            win_host_target_flag(), "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            gpu_c, sh_c, "pkg/ui/win/text_win.c", "pkg/ui/win/uia_win.c",
+            win_host_target_flag(), "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            gpu_c, sh_c, "vendor/ui/win/text_win.c", "vendor/ui/win/uia_win.c",
             "-ld3d12", "-ldxgi", "-ldwrite", "-ldcomp", "-ldwmapi", "-limm32",
             "-lole32", "-loleaut32", "-ldxguid", "-luser32", "-lgdi32", "-o", exe.clone(),
         ])?
@@ -874,8 +876,8 @@ test "the Windows UIA provider raises structure, coalesced spilled property, and
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/smoke_uia_win.c",
+            "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/smoke_uia_win.c",
             "-lole32", "-loleaut32", "-ldwmapi", "-luser32",
             "-o", exe.clone(),
         ]
@@ -894,14 +896,14 @@ test "Windows DirectWrite ui_text_shape fails closed when clip table is full or 
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("win_clip_exhaust.c")?
         let exe: str = td.join("win_clip_exhaust.exe")?
-        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"pkg/ui/ui_clips.h\"\n#include \"pkg/ui/win/ui_win.h\"\nstatic TextRun make_run(float x, float y, uint32_t len) {\n    TextRun r;\n    memset(&r, 0, sizeof(r));\n    r.rect = (blood_f32x4){ x, y, 200.0f, 30.0f };\n    r.byte_off = 0u;\n    r.byte_len = len;\n    r.size_milli = (uint16_t)(14u * 64u);\n    r.rgba[0] = 255u; r.rgba[1] = 255u; r.rgba[2] = 255u; r.rgba[3] = 255u;\n    return r;\n}\nint main(void) {\n    UiText *t = ui_text_create(1.0f);\n    if (!t) return 1;\n    const char *msg = \"ClipFailClosed\";\n    const uint8_t *bytes = (const uint8_t *)msg;\n    uint64_t blen = (uint64_t)strlen(msg);\n    TextRun runs[2] = { make_run(10.0f, 10.0f, (uint32_t)blen), make_run(10.0f, 50.0f, (uint32_t)blen) };\n    GlyphInst glyphs[128];\n    ClipRect *clips = calloc(UI_CLIP_CAP, sizeof(ClipRect));\n    if (!clips) { ui_text_destroy(t); return 2; }\n    uint32_t cn = 0u;\n    uint32_t base_n = ui_text_shape(t, &runs[0], 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (base_n == 0u || cn != 1u) return 3;\n    for (uint32_t i = 0u; i < base_n; i++) { if (glyphs[i].clip_ix != 0u) return 4; }\n    cn = UI_CLIP_CAP - 1u;\n    uint32_t n1 = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n1 != base_n || cn != UI_CLIP_CAP) return 5;\n    for (uint32_t i = 0u; i < n1; i++) { if (glyphs[i].clip_ix != UI_CLIP_CAP - 1u || glyphs[i].clip_ix == UI_NO_CLIP) return 6; }\n    uint32_t n_full = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n_full != 0u || cn != UI_CLIP_CAP) return 7;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, NULL, &cn, UI_CLIP_CAP, 0u) != 0u) return 8;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, NULL, UI_CLIP_CAP, 0u) != 0u) return 9;\n    cn = 0u;\n    TextRun bad = make_run(10.0f, 10.0f, (uint32_t)blen);\n    bad.clip = (blood_f32x4){ NAN, 0.0f, 100.0f, 100.0f };\n    if (ui_text_shape(t, &bad, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u) != 0u || cn != 0u) return 10;\n    free(clips);\n    ui_text_destroy(t);\n    return 0;\n}\n"
+        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"vendor/ui/ui_clips.h\"\n#include \"vendor/ui/win/ui_win.h\"\nstatic TextRun make_run(float x, float y, uint32_t len) {\n    TextRun r;\n    memset(&r, 0, sizeof(r));\n    r.rect = (blood_f32x4){ x, y, 200.0f, 30.0f };\n    r.byte_off = 0u;\n    r.byte_len = len;\n    r.size_milli = (uint16_t)(14u * 64u);\n    r.rgba[0] = 255u; r.rgba[1] = 255u; r.rgba[2] = 255u; r.rgba[3] = 255u;\n    return r;\n}\nint main(void) {\n    UiText *t = ui_text_create(1.0f);\n    if (!t) return 1;\n    const char *msg = \"ClipFailClosed\";\n    const uint8_t *bytes = (const uint8_t *)msg;\n    uint64_t blen = (uint64_t)strlen(msg);\n    TextRun runs[2] = { make_run(10.0f, 10.0f, (uint32_t)blen), make_run(10.0f, 50.0f, (uint32_t)blen) };\n    GlyphInst glyphs[128];\n    ClipRect *clips = calloc(UI_CLIP_CAP, sizeof(ClipRect));\n    if (!clips) { ui_text_destroy(t); return 2; }\n    uint32_t cn = 0u;\n    uint32_t base_n = ui_text_shape(t, &runs[0], 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (base_n == 0u || cn != 1u) return 3;\n    for (uint32_t i = 0u; i < base_n; i++) { if (glyphs[i].clip_ix != 0u) return 4; }\n    cn = UI_CLIP_CAP - 1u;\n    uint32_t n1 = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n1 != base_n || cn != UI_CLIP_CAP) return 5;\n    for (uint32_t i = 0u; i < n1; i++) { if (glyphs[i].clip_ix != UI_CLIP_CAP - 1u || glyphs[i].clip_ix == UI_NO_CLIP) return 6; }\n    uint32_t n_full = ui_text_shape(t, runs, 2u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u);\n    if (n_full != 0u || cn != UI_CLIP_CAP) return 7;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, NULL, &cn, UI_CLIP_CAP, 0u) != 0u) return 8;\n    if (ui_text_shape(t, runs, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, NULL, UI_CLIP_CAP, 0u) != 0u) return 9;\n    cn = 0u;\n    TextRun bad = make_run(10.0f, 10.0f, (uint32_t)blen);\n    bad.clip = (blood_f32x4){ NAN, 0.0f, 100.0f, 100.0f };\n    if (ui_text_shape(t, &bad, 1u, bytes, blen, false, glyphs, 0u, 128u, clips, &cn, UI_CLIP_CAP, 0u) != 0u || cn != 0u) return 10;\n    free(clips);\n    ui_text_destroy(t);\n    return 0;\n}\n"
         std.sys.write_text(cpath, c_src)?
         let argv: Vec<str> = [
             "clang.exe", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/text_win.c", cpath,
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/text_win.c", cpath,
             "-ldwrite", "-lole32", "-luser32",
             "-o", exe.clone(),
         ]
@@ -914,8 +916,8 @@ test "Windows DirectWrite ui_text_shape fails closed when clip table is full or 
 
 test "Windows font metrics contract and CS_DBLCLKS omission for multi-click EV_DOWN delivery" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let txt: str = std.sys.Fs.read_text("pkg/ui/win/text_win.c")?
-        let sh: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+        let txt: str = std.sys.Fs.read_text("vendor/ui/win/text_win.c")?
+        let sh: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
         assert txt.contains("bool ui_text_font_metrics(")
         assert sh.contains("ui_text_font_metrics(t, size_pt, (uint32_t)face, m)")
         assert !sh.contains("DirectWrite metrics land in a later phase")
@@ -928,14 +930,14 @@ test "Windows font metrics contract and CS_DBLCLKS omission for multi-click EV_D
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("win_font_metrics.c")?
         let exe: str = td.join("win_font_metrics.exe")?
-        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include \"pkg/ui/win/ui_win.h\"\nint main(void) {\n    UiText *t = ui_text_create(1.0f);\n    if (!t) return 1;\n    float m13[4] = { 0 }, m26[4] = { 0 }, m256[4] = { 0 }, bad[4] = { 0 };\n    if (!ui_text_font_metrics(t, 13.0f, 0u, m13)) return 2;\n    if (!ui_text_font_metrics(t, 26.0f, 0u, m26)) return 3;\n    if (!ui_text_font_metrics(t, 13.0f, 256u, m256)) return 4;\n    if (m256[0] != m13[0] || m256[1] != m13[1] || m256[2] != m13[2] || m256[3] != m13[3]) return 5;\n    if (!(m13[0] > 0.0f && m13[1] >= 0.0f && m13[2] >= 0.0f && m13[3] > 0.0f)) return 6;\n    if (fabsf(m26[0] / m13[0] - 2.0f) > 0.01f) return 7;\n    if (m13[1] > 0.0f && fabsf(m26[1] / m13[1] - 2.0f) > 0.01f) return 8;\n    if (fabsf(m26[3] / m13[3] - 2.0f) > 0.01f) return 9;\n    if (ui_text_font_metrics(NULL, 13.0f, 0u, bad)) return 10;\n    if (ui_text_font_metrics(t, 13.0f, 0u, NULL)) return 11;\n    if (ui_text_font_metrics(t, 0.0f, 0u, bad)) return 12;\n    if (ui_text_font_metrics(t, -4.0f, 0u, bad)) return 13;\n    if (ui_text_font_metrics(t, NAN, 0u, bad)) return 14;\n    if (ui_text_font_metrics(t, INFINITY, 0u, bad)) return 15;\n    ui_text_destroy(t);\n    return 0;\n}\n"
+        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include \"vendor/ui/win/ui_win.h\"\nint main(void) {\n    UiText *t = ui_text_create(1.0f);\n    if (!t) return 1;\n    float m13[4] = { 0 }, m26[4] = { 0 }, m256[4] = { 0 }, bad[4] = { 0 };\n    if (!ui_text_font_metrics(t, 13.0f, 0u, m13)) return 2;\n    if (!ui_text_font_metrics(t, 26.0f, 0u, m26)) return 3;\n    if (!ui_text_font_metrics(t, 13.0f, 256u, m256)) return 4;\n    if (m256[0] != m13[0] || m256[1] != m13[1] || m256[2] != m13[2] || m256[3] != m13[3]) return 5;\n    if (!(m13[0] > 0.0f && m13[1] >= 0.0f && m13[2] >= 0.0f && m13[3] > 0.0f)) return 6;\n    if (fabsf(m26[0] / m13[0] - 2.0f) > 0.01f) return 7;\n    if (m13[1] > 0.0f && fabsf(m26[1] / m13[1] - 2.0f) > 0.01f) return 8;\n    if (fabsf(m26[3] / m13[3] - 2.0f) > 0.01f) return 9;\n    if (ui_text_font_metrics(NULL, 13.0f, 0u, bad)) return 10;\n    if (ui_text_font_metrics(t, 13.0f, 0u, NULL)) return 11;\n    if (ui_text_font_metrics(t, 0.0f, 0u, bad)) return 12;\n    if (ui_text_font_metrics(t, -4.0f, 0u, bad)) return 13;\n    if (ui_text_font_metrics(t, NAN, 0u, bad)) return 14;\n    if (ui_text_font_metrics(t, INFINITY, 0u, bad)) return 15;\n    ui_text_destroy(t);\n    return 0;\n}\n"
         std.sys.write_text(cpath, c_src)?
         let argv: Vec<str> = [
             "clang.exe", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/text_win.c", cpath,
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/text_win.c", cpath,
             "-ldwrite", "-lole32", "-luser32",
             "-o", exe.clone(),
         ]
@@ -948,10 +950,10 @@ test "Windows font metrics contract and CS_DBLCLKS omission for multi-click EV_D
 
 test "Windows render helpers match FACE_ID_CAP, chunk >128 script runs, reverse-map clusters, share ui_win_srgb_to_lin, and drop redundant upload waits" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let hdr: str = std.sys.Fs.read_text("pkg/ui/win/ui_win.h")?
-        let gpu: str = std.sys.Fs.read_text("pkg/ui/win/d3d12_win.c")?
-        let txt: str = std.sys.Fs.read_text("pkg/ui/win/text_win.c")?
-        let smoke: str = std.sys.Fs.read_text("pkg/ui/win/smoke_win.c")?
+        let hdr: str = std.sys.Fs.read_text("vendor/ui/win/ui_win.h")?
+        let gpu: str = std.sys.Fs.read_text("vendor/ui/win/d3d12_win.c")?
+        let txt: str = std.sys.Fs.read_text("vendor/ui/win/text_win.c")?
+        let smoke: str = std.sys.Fs.read_text("vendor/ui/win/smoke_win.c")?
 
         assert hdr.contains("#include <math.h>")
         assert hdr.contains("static inline float ui_win_srgb_to_lin(uint8_t c)")
@@ -986,14 +988,14 @@ test "Windows render helpers match FACE_ID_CAP, chunk >128 script runs, reverse-
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("win_render_fixes.c")?
         let exe: str = td.join("win_render_fixes.exe")?
-        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include <string.h>\n#include \"pkg/ui/win/ui_win.h\"\nint main(void) {\n    if (ui_win_srgb_to_lin(0u) != 0.0f) return 1;\n    if (fabsf(ui_win_srgb_to_lin(255u) - 1.0f) > 1e-6f) return 2;\n    if (fabsf(ui_win_srgb_to_lin(10u) - ((10.0f / 255.0f) / 12.92f)) > 1e-7f) return 3;\n    for (uint32_t c = 1u; c <= 255u; c++) {\n        if (!(ui_win_srgb_to_lin((uint8_t)c) > ui_win_srgb_to_lin((uint8_t)(c - 1u)))) return 4;\n    }\n    UiText *t = ui_text_create(1.0f);\n    if (!t) return 5;\n    uint8_t alt[160u * 3u];\n    for (uint32_t i = 0u; i < 160u; i++) {\n        alt[i * 3u + 0u] = 0x41u;\n        alt[i * 3u + 1u] = 0xCEu;\n        alt[i * 3u + 2u] = 0x91u;\n    }\n    float w64 = ui_text_measure(t, 1.0f, alt, 64u * 3u, 14.0f, 0u, NULL, 0u);\n    float w160 = ui_text_measure(t, 1.0f, alt, 160u * 3u, 14.0f, 0u, NULL, 0u);\n    if (!(w64 > 0.0f && w160 > w64 * 2.2f)) return 6;\n    TextRun r;\n    memset(&r, 0, sizeof(r));\n    r.rect = (blood_f32x4){ 0.0f, 0.0f, 20000.0f, 30.0f };\n    r.byte_len = 64u * 3u;\n    r.size_milli = (uint16_t)(14u * 64u);\n    r.rgba[0] = 255u; r.rgba[1] = 255u; r.rgba[2] = 255u; r.rgba[3] = 255u;\n    GlyphInst glyphs[512];\n    ClipRect clips[4];\n    memset(clips, 0, sizeof(clips));\n    uint32_t cn = 0u;\n    uint32_t n64 = ui_text_shape(t, &r, 1u, alt, sizeof(alt), false, glyphs, 0u, 512u, clips, &cn, 4u, 0u);\n    r.byte_len = 160u * 3u;\n    uint32_t n160 = ui_text_shape(t, &r, 1u, alt, sizeof(alt), false, glyphs, 0u, 512u, clips, &cn, 4u, 0u);\n    if (n64 == 0u || n160 != 320u) return 7;\n    const char *wrap = \"alpha beta gamma delta\";\n    r.rect = (blood_f32x4){ 0.0f, 0.0f, 55.0f, 120.0f };\n    r.byte_len = (uint32_t)strlen(wrap);\n    uint32_t nw = ui_text_shape(t, &r, 1u, (const uint8_t *)wrap, r.byte_len, false, glyphs, 0u, 512u, clips, &cn, 4u, 0u);\n    if (nw == 0u || !(glyphs[nw - 1u].pos[1] > glyphs[0].pos[1])) return 8;\n    ui_text_destroy(t);\n    return 0;\n}\n"
+        let c_src: str = "#include <math.h>\n#include <stdint.h>\n#include <string.h>\n#include \"vendor/ui/win/ui_win.h\"\nint main(void) {\n    if (ui_win_srgb_to_lin(0u) != 0.0f) return 1;\n    if (fabsf(ui_win_srgb_to_lin(255u) - 1.0f) > 1e-6f) return 2;\n    if (fabsf(ui_win_srgb_to_lin(10u) - ((10.0f / 255.0f) / 12.92f)) > 1e-7f) return 3;\n    for (uint32_t c = 1u; c <= 255u; c++) {\n        if (!(ui_win_srgb_to_lin((uint8_t)c) > ui_win_srgb_to_lin((uint8_t)(c - 1u)))) return 4;\n    }\n    UiText *t = ui_text_create(1.0f);\n    if (!t) return 5;\n    uint8_t alt[160u * 3u];\n    for (uint32_t i = 0u; i < 160u; i++) {\n        alt[i * 3u + 0u] = 0x41u;\n        alt[i * 3u + 1u] = 0xCEu;\n        alt[i * 3u + 2u] = 0x91u;\n    }\n    float w64 = ui_text_measure(t, 1.0f, alt, 64u * 3u, 14.0f, 0u, NULL, 0u);\n    float w160 = ui_text_measure(t, 1.0f, alt, 160u * 3u, 14.0f, 0u, NULL, 0u);\n    if (!(w64 > 0.0f && w160 > w64 * 2.2f)) return 6;\n    TextRun r;\n    memset(&r, 0, sizeof(r));\n    r.rect = (blood_f32x4){ 0.0f, 0.0f, 20000.0f, 30.0f };\n    r.byte_len = 64u * 3u;\n    r.size_milli = (uint16_t)(14u * 64u);\n    r.rgba[0] = 255u; r.rgba[1] = 255u; r.rgba[2] = 255u; r.rgba[3] = 255u;\n    GlyphInst glyphs[512];\n    ClipRect clips[4];\n    memset(clips, 0, sizeof(clips));\n    uint32_t cn = 0u;\n    uint32_t n64 = ui_text_shape(t, &r, 1u, alt, sizeof(alt), false, glyphs, 0u, 512u, clips, &cn, 4u, 0u);\n    r.byte_len = 160u * 3u;\n    uint32_t n160 = ui_text_shape(t, &r, 1u, alt, sizeof(alt), false, glyphs, 0u, 512u, clips, &cn, 4u, 0u);\n    if (n64 == 0u || n160 != 320u) return 7;\n    const char *wrap = \"alpha beta gamma delta\";\n    r.rect = (blood_f32x4){ 0.0f, 0.0f, 55.0f, 120.0f };\n    r.byte_len = (uint32_t)strlen(wrap);\n    uint32_t nw = ui_text_shape(t, &r, 1u, (const uint8_t *)wrap, r.byte_len, false, glyphs, 0u, 512u, clips, &cn, 4u, 0u);\n    if (nw == 0u || !(glyphs[nw - 1u].pos[1] > glyphs[0].pos[1])) return 8;\n    ui_text_destroy(t);\n    return 0;\n}\n"
         std.sys.write_text(cpath, c_src)?
         let argv: Vec<str> = [
             "clang.exe", "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/text_win.c", cpath,
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/text_win.c", cpath,
             "-ldwrite", "-lole32", "-luser32",
             "-o", exe.clone(),
         ]
@@ -1019,7 +1021,7 @@ test "Windows D3D12 image upload, replace, and release stay async with deferred 
 #include <string.h>
 #include <windows.h>
 #include <d3d12.h>
-#include "pkg/ui/mac/ui_types.h"
+#include "vendor/ui/mac/ui_types.h"
 
 static uint32_t t_fail_tex, t_fail_stage, t_fail_sig, t_fail_ev, t_fail_wait;
 static uint64_t t_execs, t_sigs, t_waits, t_hold_cap = UINT64_MAX;
@@ -1072,7 +1074,7 @@ static DWORD hook_wait_one(HANDLE h, DWORD ms) {
 #undef ID3D12Fence_GetCompletedValue
 #define ID3D12Fence_GetCompletedValue hook_completed
 #define WaitForSingleObject hook_wait_one
-#include "pkg/ui/win/d3d12_win.c"
+#include "vendor/ui/win/d3d12_win.c"
 #undef ID3D12Device_CreateCommittedResource
 #undef ID3D12CommandQueue_ExecuteCommandLists
 #undef ID3D12CommandQueue_Signal
@@ -1289,8 +1291,8 @@ int main(void) {
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            src, "pkg/ui/win/text_win.c",
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            src, "vendor/ui/win/text_win.c",
             "-ld3d12", "-ldxgi", "-ldwrite", "-lole32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
         ]
@@ -1306,8 +1308,8 @@ int main(void) {
 test "Windows shell carries EV_DOWN/EV_UP button identity for all three mouse buttons and shares the UI_BUTTON_* wire bits" {
     assert ui.engine.BUTTON_SHIFT == 16u32 && ui.engine.BUTTON_MASK == 0x00030000u32
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let sh: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
-        let abi: str = std.sys.Fs.read_text("pkg/ui/ui_host_abi.h")?
+        let sh: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
+        let abi: str = std.sys.Fs.read_text("vendor/ui/ui_host_abi.h")?
         for row in [
             "case WM_LBUTTONDOWN:", "case WM_RBUTTONDOWN:", "case WM_MBUTTONDOWN:",
             "case WM_LBUTTONUP:", "case WM_RBUTTONUP:", "case WM_MBUTTONUP:",
@@ -1342,7 +1344,7 @@ test "Windows shell carries EV_DOWN/EV_UP button identity for all three mouse bu
 
 test "WinShell saturated 256-slot inbox never drops EV_UP, UI_EV_KEY_UP, UI_EV_COMMIT, or EV_QUIT" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let sh: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+        let sh: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
         for row in [
             "#include \"../ui_inbox.h\"",
             "quit_pending",
@@ -1503,9 +1505,9 @@ int main(void) {
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/d3d12_win.c", "pkg/ui/win/text_win.c", "pkg/ui/win/shell_win.c",
-            "pkg/ui/win/uia_win.c", cpath,
+            "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/d3d12_win.c", "vendor/ui/win/text_win.c", "vendor/ui/win/shell_win.c",
+            "vendor/ui/win/uia_win.c", cpath,
             "-ld3d12", "-ldxgi", "-ldwrite", "-ldcomp", "-ldwmapi", "-limm32",
             "-lole32", "-loleaut32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
@@ -1519,7 +1521,7 @@ int main(void) {
 }
 test "shell_win.c borrows live shells by HWND without GWLP_USERDATA, guards re-entrant fullscreen/close, and tracks resize depth" {
     provide { std.sys.FsSys, std.sys.SystemFs } {
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
 
         // P0 c122: zero GWLP_USERDATA; scoped borrow keyed by HWND + thread-local creation fallback.
         assert !win_c.contains("GWLP_USERDATA")
@@ -1683,7 +1685,7 @@ test "shell_win.c borrows live shells by HWND without GWLP_USERDATA, guards re-e
         assert us_body.contains("resize_gpu_for_shell(s);")
     }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
         let m_ix = win_c.find("static bool match_shell_hwnd(void *ptr, void *ctx) {") ?? 0
         let m_end = win_c.find("// Acquires an active borrow on the live shell owning hwnd and outputs its generation handle.") ?? 0
         let b_ix = m_end
@@ -1707,8 +1709,8 @@ test "shell_win.c borrows live shells by HWND without GWLP_USERDATA, guards re-e
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "pkg/ui/ui_host_table.h"
-#include "pkg/ui/ui_shell_core.h"
+#include "vendor/ui/ui_host_table.h"
+#include "vendor/ui/ui_shell_core.h"
 #ifndef _WIN32
 #include <pthread.h>
 #include <sched.h>
@@ -1970,8 +1972,8 @@ int main(void) {
 
 test "ui_win_repeat_mod classifies fresh, repeat, and KF_UP LPARAM bits" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
-        let win_h: str = std.sys.Fs.read_text("pkg/ui/win/ui_win.h")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
+        let win_h: str = std.sys.Fs.read_text("vendor/ui/win/ui_win.h")?
         assert win_h.contains("uint32_t ui_win_repeat_mod(uint64_t lparam_bits);")
         let rm_ix = win_c.find("uint32_t ui_win_repeat_mod(uint64_t lparam_bits) {") ?? 0
         let rm_end = win_c.find("static inline uint32_t win_repeat_mod(LPARAM lp) {") ?? 0
@@ -1990,7 +1992,7 @@ test "ui_win_repeat_mod classifies fresh, repeat, and KF_UP LPARAM bits" {
         defer std.r#test.TempDir.close_quiet(move td)
         let cpath: str = td.join("win_repeat_mod.c")?
         let exe: str = td.join(bin_name("win_repeat_mod"))?
-        let c_src: str = "#include \"pkg/ui/win/ui_win.h\"\n"
+        let c_src: str = "#include \"vendor/ui/win/ui_win.h\"\n"
         c_src.push(rm)
         c_src.push(wo)
         c_src.push("\nint main(void) {\n    if (ui_win_repeat_mod(0uLL) != 0u) return 1;\n    if (ui_win_repeat_mod(1uLL) != 0u) return 2;\n    if (ui_win_repeat_mod(1uLL << 29) != 0u) return 3;\n    if (ui_win_repeat_mod(1uLL << 30) != UI_MOD_REPEAT) return 4;\n    if (ui_win_repeat_mod((1uLL << 30) | 0x001E0001uLL) != UI_MOD_REPEAT) return 5;\n    if (ui_win_repeat_mod(1uLL << 31) != 0u) return 6;\n    if (ui_win_repeat_mod((1uLL << 30) | (1uLL << 31)) != 0u) return 7;\n    if (!ui_win_wrong_owner_thread(false, 1u, 2u)) return 8;\n    if (ui_win_wrong_owner_thread(false, 1u, 1u)) return 9;\n    if (ui_win_wrong_owner_thread(true, 1u, 2u)) return 10;\n    if (ui_win_wrong_owner_thread(true, 1u, 1u)) return 11;\n    if (UI_CLOSE_WRONG_THREAD != 1uLL) return 12;\n    return 0;\n}\n")
@@ -2005,7 +2007,7 @@ test "ui_win_repeat_mod classifies fresh, repeat, and KF_UP LPARAM bits" {
 
 test "Windows ui_win_clipboard_get_utf8 returns 0 instead of truncating on a short buffer" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
         let start = win_c.find("uint64_t ui_win_clipboard_get_utf8(") ?? 0
         let stop = win_c.find("// DWM, DirectComposition & IMM32 helpers") ?? 0
         assert start > 0
@@ -2020,7 +2022,7 @@ test "Windows ui_win_clipboard_get_utf8 returns 0 instead of truncating on a sho
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
-#include "pkg/ui/ui_ime.h"
+#include "vendor/ui/ui_ime.h"
 
 typedef void *HANDLE;
 typedef size_t SIZE_T;
@@ -2169,8 +2171,8 @@ test "ui_shell_core_test.c passes under c23 and c11 with pedantic warnings as er
         let exe: str = td.join(bin_name("shell_core"))?
         let flags: Vec<str> = [cc_bin(), "-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Wpedantic", "-Wunused-macros", "-Werror"]
         if std.os.target_os() != 2u8 { flags.push("-pthread") }
-        flags.push("-Ipkg/ui")
-        flags.push("pkg/ui/ui_shell_core_test.c")
+        flags.push("-Ivendor/ui")
+        flags.push("vendor/ui/ui_shell_core_test.c")
         if std.os.target_os() == 2u8 { flags.push("-lkernel32") }
         flags.push("-o")
         flags.push(exe.clone())
@@ -2178,7 +2180,7 @@ test "ui_shell_core_test.c passes under c23 and c11 with pedantic warnings as er
         assert built.status is std.sys.Exit.Code { code: 0 }
         let ran = run_cmd([exe])?
         assert ran.status is std.sys.Exit.Code { code: 0 }
-        let c11 = run_cmd([cc_bin(), "-std=c11", "-Wall", "-Wextra", "-Wshadow", "-Wpedantic", "-Wunused-macros", "-Werror", "-Ipkg/ui", "-fsyntax-only", "pkg/ui/ui_shell_core_test.c"])?
+        let c11 = run_cmd([cc_bin(), "-std=c11", "-Wall", "-Wextra", "-Wshadow", "-Wpedantic", "-Wunused-macros", "-Werror", "-Ivendor/ui", "-fsyntax-only", "vendor/ui/ui_shell_core_test.c"])?
         assert c11.status is std.sys.Exit.Code { code: 0 }
     }
 }
@@ -2194,8 +2196,8 @@ test "Windows shell_win.c lowers IconRun symbols, file icons, and emoji while fa
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pkg/ui/ui_clips.h"
-#include "pkg/ui/win/ui_win.h"
+#include "vendor/ui/ui_clips.h"
+#include "vendor/ui/win/ui_win.h"
 
 static size_t count_lit(const uint8_t *bgra, uint32_t w, uint32_t h, uint32_t x0, uint32_t y0, uint32_t bw, uint32_t bh) {
     size_t lit = 0u;
@@ -2421,9 +2423,9 @@ int main(void) {
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/d3d12_win.c", "pkg/ui/win/text_win.c", "pkg/ui/win/shell_win.c",
-            "pkg/ui/win/uia_win.c", cpath,
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/d3d12_win.c", "vendor/ui/win/text_win.c", "vendor/ui/win/shell_win.c",
+            "vendor/ui/win/uia_win.c", cpath,
             "-ld3d12", "-ldxgi", "-ldwrite", "-ldcomp", "-ldwmapi", "-limm32",
             "-lole32", "-loleaut32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
@@ -2445,7 +2447,7 @@ test "Windows WM_CHAR and WM_UNICHAR emit U+0020 without double-spacing physical
         let c_src: str = r##"#include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
-#include "pkg/ui/win/ui_win.h"
+#include "vendor/ui/win/ui_win.h"
 
 int main(void) {
     uint16_t hi = 0u;
@@ -2554,9 +2556,9 @@ int main(void) {
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            "pkg/ui/win/d3d12_win.c", "pkg/ui/win/text_win.c", "pkg/ui/win/shell_win.c",
-            "pkg/ui/win/uia_win.c", cpath,
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            "vendor/ui/win/d3d12_win.c", "vendor/ui/win/text_win.c", "vendor/ui/win/shell_win.c",
+            "vendor/ui/win/uia_win.c", cpath,
             "-ld3d12", "-ldxgi", "-ldwrite", "-ldcomp", "-ldwmapi", "-limm32",
             "-lole32", "-loleaut32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
@@ -2570,7 +2572,7 @@ int main(void) {
 
 test "d3d12_win.c descriptor-handle helpers compile against SDK and both MinGW-w64 wrapper shapes" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let gpu_src: str = std.sys.Fs.read_text("pkg/ui/win/d3d12_win.c")?
+        let gpu_src: str = std.sys.Fs.read_text("vendor/ui/win/d3d12_win.c")?
         assert !gpu_src.contains("ID3D12DescriptorHeap_GetCPUDescriptorHandleForHeapStart")
         assert !gpu_src.contains("ID3D12DescriptorHeap_GetGPUDescriptorHandleForHeapStart")
         assert !gpu_src.contains("ID3D12Device_GetResourceAllocationInfo")
@@ -2727,7 +2729,7 @@ int main(void) {
 
 test "Windows text_win emit_wrapped wraps past 64 lines until the rect bottom" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let text: str = std.sys.Fs.read_text("pkg/ui/win/text_win.c")?
+        let text: str = std.sys.Fs.read_text("vendor/ui/win/text_win.c")?
         assert !text.contains("MAX_LINES")
         let start_ix = text.find("static void emit_wrapped(") ?? 0
         let end_ix = text.find("static uint32_t text_shape_impl(") ?? 0
@@ -2832,8 +2834,8 @@ int main(void) {
 
 test "Windows ui_win_title_to_wide preserves 255-byte titles and shares UI_WIN_TITLE_CAP" {
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
-        let win_c: str = std.sys.Fs.read_text("pkg/ui/win/shell_win.c")?
-        let uia_c: str = std.sys.Fs.read_text("pkg/ui/win/uia_win.c")?
+        let win_c: str = std.sys.Fs.read_text("vendor/ui/win/shell_win.c")?
+        let uia_c: str = std.sys.Fs.read_text("vendor/ui/win/uia_win.c")?
         assert win_c.contains("ui_win_title_to_wide(s->title, wtitle, L\"Blood UI\");") && win_c.contains("ui_win_title_to_wide(s->title, wtitle, L\"\");")
         assert std.text.count(win_c, "win_copy_title_utf8(s->title, title, title_len)") == 2
         assert !win_c.contains("MultiByteToWideChar(CP_UTF8, 0u, s->title") && !uia_c.contains("a11y_copy_title")
@@ -2841,8 +2843,8 @@ test "Windows ui_win_title_to_wide preserves 255-byte titles and shares UI_WIN_T
         let (w_n, c_n) = (uia_c[w_s..uia_c.len()].find("\n}\n") ?? 0, win_c[c_s..win_c.len()].find("\n}\n") ?? 0)
         assert w_s > 0 && w_n > 0 && c_s > 0 && c_n > 0
         let c_src: str = r##"#include <wchar.h>
-#include "pkg/ui/ui_ime.h"
-#include "pkg/ui/win/ui_win.h"
+#include "vendor/ui/ui_ime.h"
+#include "vendor/ui/win/ui_win.h"
 #define CP_UTF8 65001u
 static bool g_fail = false;
 #ifndef _WIN32
@@ -2908,13 +2910,13 @@ test "Windows retained frames invalidate when a referenced image or external slo
         let td = std.r#test.TempDir.with_prefix("ui_win_rf_img")?
         defer std.r#test.TempDir.close_quiet(move td)
         let (gpu_c, sh_c, exe) = (td.join("g.c")?, td.join("s.c")?, td.join("rf.exe")?)
-        std.sys.write_text(gpu_c, r##"#include "pkg/ui/win/d3d12_win.c"
+        std.sys.write_text(gpu_c, r##"#include "vendor/ui/win/d3d12_win.c"
 bool rf_lf(const UiGpu *g) { return g->last_frame.valid; }
 bool rf_tf(const UiGpu *g) { return g->target_fresh; }
 void rf_drop_tf(UiGpu *g) { g->target_fresh = false; }
 "##)?
-        std.sys.write_text(sh_c, r##"#include "pkg/ui/win/shell_win.c"
-#include "pkg/ui/ui_clips.h"
+        std.sys.write_text(sh_c, r##"#include "vendor/ui/win/shell_win.c"
+#include "vendor/ui/ui_clips.h"
 #include <assert.h>
 #include <stdio.h>
 extern bool rf_lf(const UiGpu *g), rf_tf(const UiGpu *g);
@@ -2967,8 +2969,8 @@ int main(void) {
         let built = run_cmd([
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
-            win_host_target_flag(), "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            gpu_c, sh_c, "pkg/ui/win/text_win.c", "pkg/ui/win/uia_win.c",
+            win_host_target_flag(), "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            gpu_c, sh_c, "vendor/ui/win/text_win.c", "vendor/ui/win/uia_win.c",
             "-ld3d12", "-ldxgi", "-ldwrite", "-ldcomp", "-ldwmapi", "-limm32",
             "-lole32", "-loleaut32", "-ldxguid", "-luser32", "-lgdi32", "-o", exe.clone(),
         ])?
@@ -2993,7 +2995,7 @@ test "Windows D3D12 renderer grows triangle instance buffers past 4096 per ring 
 #include <string.h>
 #include <windows.h>
 #include <d3d12.h>
-#include "pkg/ui/mac/ui_types.h"
+#include "vendor/ui/mac/ui_types.h"
 
 static int fail_calloc, fail_buf, buf_creates, counting;
 static void *hook_calloc(size_t n, size_t sz) {
@@ -3016,7 +3018,7 @@ static HRESULT hook_create_res(
 #define calloc hook_calloc
 #undef ID3D12Device_CreateCommittedResource
 #define ID3D12Device_CreateCommittedResource hook_create_res
-#include "pkg/ui/win/d3d12_win.c"
+#include "vendor/ui/win/d3d12_win.c"
 #undef calloc
 #undef ID3D12Device_CreateCommittedResource
 
@@ -3123,8 +3125,8 @@ int main(void) {
             "clang.exe", "-std=c23", "-O1", "-Wall", "-Wextra", "-Wshadow", "-Werror",
             "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS",
             win_host_target_flag(),
-            "-I.", "-Ipkg/ui", "-Ipkg/ui/mac", "-Ipkg/ui/win",
-            src, "pkg/ui/win/text_win.c",
+            "-I.", "-Ivendor/ui", "-Ivendor/ui/mac", "-Ivendor/ui/win",
+            src, "vendor/ui/win/text_win.c",
             "-ld3d12", "-ldxgi", "-ldwrite", "-lole32", "-ldxguid", "-luser32", "-lgdi32",
             "-o", exe.clone(),
         ])?

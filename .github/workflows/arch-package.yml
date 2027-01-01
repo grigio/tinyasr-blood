@@ -42,7 +42,7 @@ jobs:
             git github-cli unzip zstd \
             clang lld \
             curl libpulse zlib json-c wayland libxkbcommon libxcb \
-            freetype2 harfbuzz fontconfig wtype \
+            freetype2 harfbuzz fontconfig ttf-dejavu wtype \
             vulkan-icd-loader vulkan-swrast
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
@@ -57,7 +57,7 @@ jobs:
           runuser -u builder -- env HOME=/home/builder PATH=/usr/local/bin:/usr/bin:/bin bash -c '
             installer=/tmp/blood-install.sh
             curl -fsSL https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh -o "$installer"
-            sh "$installer" --version 0.0.26
+            sh "$installer" --version 0.0.30
             rm -f "$installer"
           '
 
@@ -205,7 +205,7 @@ jobs:
             echo
             echo 'The packages also install the TinyASR Blood desktop launcher and icon.'
             echo
-            echo 'Local build from the repository root after installing the build dependencies (`clang`, `lld`, Blood 0.0.26): `makepkg -f` builds `tinyasr-blood` (x86-64-v3), and `TINYASR_BLOOD_VARIANT=no-avx2 makepkg -f` builds `tinyasr-blood-no-avx2` (baseline x86-64). The PKGBUILD downloads the pinned wgpu-native v29 archive and links it statically.'
+            echo 'Local build from the repository root after installing the build dependencies (`clang`, `lld`, Blood 0.0.30): `makepkg -f` builds `tinyasr-blood` (x86-64-v3), and `TINYASR_BLOOD_VARIANT=no-avx2 makepkg -f` builds `tinyasr-blood-no-avx2` (baseline x86-64). The PKGBUILD downloads the pinned wgpu-native v29 archive and links it statically.'
           } > /tmp/generated-notes.md
 
           if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then

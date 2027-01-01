@@ -107,6 +107,9 @@ makedepends=(
   'clang'             # Blood uses Clang to compile the C shim and native packages
   'lld'               # linker recommended by Blood
 )
+checkdepends=(
+  'ttf-dejavu'        # font used by the vendored UI text and layout tests
+)
 optdepends=(
   'pipewire-pulse: PulseAudio-compatible sound server for microphone capture'
   'pulseaudio: PulseAudio sound server for microphone capture'
@@ -144,13 +147,13 @@ prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 link=1
 for arg in "$@"; do
   case "$arg" in
-    -c|-E|-S|-v|--version|-dumpmachine|-dumpversion|-print-*) link=0 ;;
+    -c|-E|-S|-fsyntax-only|-M|-MM|-v|--version|-dumpmachine|-dumpversion|-print-*) link=0 ;;
   esac
 done
 if [ "$link" -eq 1 ]; then
   exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" -fuse-ld=lld -Wl,--allow-multiple-definition "$@"
 fi
-exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" -L"$prefix/lib" "$@"
+exec clang -DUI_LINUX_HAS_WGPU=1 -I"$prefix/include" "$@"
 EOF
   chmod 755 "$toolchain/bin/wgpu-cc"
 }
@@ -159,7 +162,7 @@ build() {
   cd "$startdir"
   if ! command -v blood >/dev/null 2>&1; then
     echo 'error: Blood compiler not found in PATH' >&2
-    echo 'Install Blood 0.0.26 from https://github.com/anomalyco/blood (or the AUR blood-lang package).' >&2
+    echo 'Install Blood 0.0.30 from https://github.com/anomalyco/blood (or the AUR blood-lang package).' >&2
     return 1
   fi
   export BLOOD_CC="$srcdir/.wgpu-native/toolchain/bin/wgpu-cc"
@@ -176,8 +179,7 @@ check() {
   export BLOOD_CC="$srcdir/.wgpu-native/toolchain/bin/wgpu-cc"
   export BLOOD_CPU="$_blood_cpu"
   blood check
-  # The vendored ui test suite assumes the upstream pkg/ui checkout layout.
-  blood test tests/
+  blood test
 }
 
 package() {

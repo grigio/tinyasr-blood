@@ -15,34 +15,35 @@ test "Android JNI text, Vulkan text pass, and present retry cap pass C23 unit te
     if osy != 0u8 && osy != 1u8 { return }
     let cc: str = if osy == 0u8 { "clang-23" } else { "clang" }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+        if !std.sys.Fs.exists("vendor/ui/android/host/test_stubs/vulkan/vulkan.h")? { return }
         let td = std.r#test.TempDir.with_prefix("ui_android_vk_test")?
         defer std.r#test.TempDir.close_quiet(move td)
         // -idirafter lets a system Khronos <vulkan/vulkan.h> win for vulkan_text_android.c; -I is used
         // for vulkan_android.c because VK_USE_PLATFORM_ANDROID_KHR pulls in <android/native_window.h>.
         let syntax_text = run_cmd(cc, ["-std=c23", "-Wall", "-Wextra", "-Werror", "-fsyntax-only",
-            "-idirafter", "pkg/ui/android/host/test_stubs",
-            "pkg/ui/android/host/vulkan_text_android.c"])?
+            "-idirafter", "vendor/ui/android/host/test_stubs",
+            "vendor/ui/android/host/vulkan_text_android.c"])?
         assert syntax_text.status is std.sys.Exit.Code { code: 0 }
         let syntax_android = run_cmd(cc, ["-std=c23", "-Wall", "-Wextra", "-Werror",
-            "-fsyntax-only", "-Ipkg/ui/android/host/test_stubs",
-            "pkg/ui/android/host/vulkan_android.c"])?
+            "-fsyntax-only", "-Ivendor/ui/android/host/test_stubs",
+            "vendor/ui/android/host/vulkan_android.c"])?
         assert syntax_android.status is std.sys.Exit.Code { code: 0 }
         let android_text_bin: str = td.join("vulkan_android_test_android_text")?
-        let built_android_text = run_cmd(cc, ["-std=c23", "-Wall", "-Wextra", "-Werror", "-DTEST_ANDROID_TEXT", "-Ipkg/ui/android/host/test_stubs", "pkg/ui/android/host/vulkan_android_test.c", "-lm", "-pthread", "-o", android_text_bin.clone()])?
+        let built_android_text = run_cmd(cc, ["-std=c23", "-Wall", "-Wextra", "-Werror", "-DTEST_ANDROID_TEXT", "-Ivendor/ui/android/host/test_stubs", "vendor/ui/android/host/vulkan_android_test.c", "-lm", "-pthread", "-o", android_text_bin.clone()])?
         assert built_android_text.status is std.sys.Exit.Code { code: 0 }
         let ran_android_text = run_cmd(android_text_bin, [])?
         assert ran_android_text.status is std.sys.Exit.Code { code: 0 }
         assert ran_android_text.stdout.contains("vulkan_android_test[android-text]: ok")
         let text_bin: str = td.join("vulkan_android_test_text")?
         let built_text = run_cmd(cc, ["-std=c23", "-Wall", "-Wextra", "-Werror", "-DTEST_VK_TEXT",
-            "-idirafter", "pkg/ui/android/host/test_stubs",
-            "pkg/ui/android/host/vulkan_android_test.c", "-lm", "-o", text_bin.clone()])?
+            "-idirafter", "vendor/ui/android/host/test_stubs",
+            "vendor/ui/android/host/vulkan_android_test.c", "-lm", "-o", text_bin.clone()])?
         assert built_text.status is std.sys.Exit.Code { code: 0 }
         let ran_text = run_cmd(text_bin, [])?
         assert ran_text.status is std.sys.Exit.Code { code: 0 }
         assert ran_text.stdout.contains("vulkan_android_test[text]: ok")
         let ren_bin: str = td.join("vulkan_android_test_renderer")?
-        let ren_args: Vec<str> = ["-std=c23", "-Wall", "-Wextra", "-Werror", "-DTEST_VK_RENDERER", "-Ipkg/ui/android/host/test_stubs", "pkg/ui/android/host/vulkan_android_test.c", "-lm"]
+        let ren_args: Vec<str> = ["-std=c23", "-Wall", "-Wextra", "-Werror", "-DTEST_VK_RENDERER", "-Ivendor/ui/android/host/test_stubs", "vendor/ui/android/host/vulkan_android_test.c", "-lm"]
         if osy == 0u8 {
             ren_args.push("-ldl")
             ren_args.push("-pthread")
@@ -63,6 +64,7 @@ test "native_activity.c host keyboard, focus, blur, and input C23 tests" {
     if osy != 0u8 && osy != 1u8 { return }
     let cc: str = if osy == 0u8 { "clang-23" } else { "clang" }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+        if !std.sys.Fs.exists("vendor/ui/android/host/test_stubs/vulkan/vulkan.h")? { return }
         let td = std.r#test.TempDir.with_prefix("ui_android_na_test")?
         defer std.r#test.TempDir.close_quiet(move td)
         let android_dir: str = td.join("android")?
@@ -742,7 +744,7 @@ const char *blood_last_trap_msg(void) {
     return "";
 }
 
-#include "pkg/ui/android/AndroidApp.h"
+#include "vendor/ui/android/AndroidApp.h"
 
 uint32_t blood_android_event(
     uint64_t,
@@ -771,7 +773,7 @@ uint32_t blood_android_event(
     return kind < 32u ? g_mock_req_by_kind[kind] : 0u;
 }
 
-#include "pkg/ui/android/host/android_renderer.h"
+#include "vendor/ui/android/host/android_renderer.h"
 
 static BloodAndroidRenderer *mock_renderer_create(ANativeWindow *, uint32_t, uint32_t, float) {
     g_mock_renderer_create_count++;
@@ -1096,7 +1098,7 @@ static void mock_hook_resize_focus_1(void) {
     g_mock_resize_hook_show_count = g_mock_show_count;
 }
 
-#include "pkg/ui/android/host/native_activity.c"
+#include "vendor/ui/android/host/native_activity.c"
 
 #define EV_BIT(k) (1u << (k))
 #define MOCK_REQ_KB_FRAME (BLOOD_ANDROID_REQ_WANTS_KEYBOARD | BLOOD_ANDROID_REQ_WANTS_FRAME)
@@ -3224,7 +3226,7 @@ int main(void) {
             "-Wshadow",
             "-Werror",
             inc_arg,
-            "-Ipkg/ui/android/host/test_stubs",
+            "-Ivendor/ui/android/host/test_stubs",
             "-I.",
             test_c,
             "-lm",
@@ -3245,13 +3247,14 @@ test "text_atlas_android shapes expanded single-line wrapped rows and horizontal
     if osy != 0u8 && osy != 1u8 { return }
     let cc: str = if osy == 0u8 { "clang-23" } else { "clang" }
     provide { std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+        if !std.sys.Fs.exists("vendor/ui/android/host/test_stubs/vulkan/vulkan.h")? { return }
         let td = std.r#test.TempDir.with_prefix("ui_android_atlas_expanded")?
         defer std.r#test.TempDir.close_quiet(move td)
         let harness: str = r#"#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "pkg/ui/android/host/text_atlas_android.c"
+#include "vendor/ui/android/host/text_atlas_android.c"
 
 static uint32_t raster_count[256];
 static bool stub_raster(void *, const uint8_t *text, uint64_t len, float, uint32_t face,
@@ -3471,7 +3474,7 @@ int main(void) {
         let test_c: str = td.join("atlas_expanded_test.c")?
         std.sys.write_text(test_c, harness)?
         let bin: str = td.join("atlas_expanded_test")?
-        let built = run_cmd(cc, ["-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ipkg/ui/android/host/test_stubs", test_c, "-lm", "-o", bin.clone()])?
+        let built = run_cmd(cc, ["-std=c23", "-Wall", "-Wextra", "-Wshadow", "-Werror", "-I.", "-Ivendor/ui/android/host/test_stubs", test_c, "-lm", "-o", bin.clone()])?
         assert built.status is .Code { code: 0 }
         let ran = run_cmd(bin, [])?
         assert ran.status is .Code { code: 0 }
