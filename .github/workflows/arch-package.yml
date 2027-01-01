@@ -42,7 +42,7 @@ jobs:
             git github-cli unzip zstd \
             clang lld \
             curl libpulse zlib json-c wayland libxkbcommon libxcb \
-            freetype2 harfbuzz fontconfig \
+            freetype2 harfbuzz fontconfig wtype \
             vulkan-icd-loader vulkan-swrast
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
@@ -201,7 +201,7 @@ jobs:
             echo 'sudo pacman -U tinyasr-blood-no-avx2-<version>-<pkgrel>-x86_64.pkg.tar.zst'
             echo '```'
             echo
-            echo 'Runtime dependencies are declared by the packages: curl, fontconfig, freetype2, glibc, harfbuzz, json-c, libgcc, libpulse, libxcb, libxkbcommon, vulkan-icd-loader, a vulkan-driver provider, wayland and zlib. wgpu-native v29 is statically linked from the official upstream release archive, so no wgpu-native package is needed. Optional: wtype for global caret typing, and pipewire-pulse or pulseaudio for microphone capture.'
+            echo 'Runtime dependencies are declared by the packages: curl, fontconfig, freetype2, glibc, harfbuzz, json-c, libgcc, libpulse, libxcb, libxkbcommon, vulkan-icd-loader, a vulkan-driver provider, wayland, wtype and zlib. wgpu-native v29 is statically linked from the official upstream release archive, so no wgpu-native package is needed. Optional: pipewire-pulse or pulseaudio for microphone capture.'
             echo
             echo 'The packages also install the TinyASR Blood desktop launcher and icon.'
             echo

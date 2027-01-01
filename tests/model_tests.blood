@@ -294,3 +294,76 @@ test "window height grows for the model menu and resets when closed" {
     assert tinyasr_blood.model.CATALOG_READY == 2i32
     assert tinyasr_blood.model.DOWNLOAD_DONE == 2i32
 }
+
+test "initial overlay placement is bottom centered with the 44pt margin" {
+    let b = tinyasr_blood.model.Bounds {
+        valid: true
+        x: 0.0f32
+        y: 0.0f32
+        w: 1920.0f32
+        h: 1080.0f32
+    }
+    let compact = tinyasr_blood.model.initial_position(b, false)
+    assert (compact.x - 848.0f32).abs() < 0.001f32
+    assert (compact.y - 972.0f32).abs() < 0.001f32
+    let menu = tinyasr_blood.model.initial_position(b, true)
+    assert (menu.x - 848.0f32).abs() < 0.001f32
+    assert (menu.y - 792.0f32).abs() < 0.001f32
+    let offset = tinyasr_blood.model.Bounds {
+        valid: true
+        x: 100.0f32
+        y: 50.0f32
+        w: 800.0f32
+        h: 600.0f32
+    }
+    let shifted = tinyasr_blood.model.initial_position(offset, false)
+    assert (shifted.x - 388.0f32).abs() < 0.001f32
+    assert (shifted.y - 542.0f32).abs() < 0.001f32
+}
+
+test "position clamping keeps compact and menu surfaces inside display bounds" {
+    let b = tinyasr_blood.model.Bounds {
+        valid: true
+        x: 100.0f32
+        y: 50.0f32
+        w: 800.0f32
+        h: 600.0f32
+    }
+    let left = tinyasr_blood.model.clamp_position(b, false, -50.0f32, -20.0f32)
+    assert left.x == 100.0f32 && left.y == 50.0f32
+    let right = tinyasr_blood.model.clamp_position(b, false, 2000.0f32, 2000.0f32)
+    assert (right.x - 676.0f32).abs() < 0.001f32
+    assert (right.y - 586.0f32).abs() < 0.001f32
+    let menu = tinyasr_blood.model.clamp_position(b, true, 2000.0f32, 2000.0f32)
+    assert (menu.y - 406.0f32).abs() < 0.001f32
+    let tiny = tinyasr_blood.model.Bounds {
+        valid: true
+        x: 10.0f32
+        y: 20.0f32
+        w: 100.0f32
+        h: 100.0f32
+    }
+    let squeezed = tinyasr_blood.model.clamp_position(tiny, true, 500.0f32, 500.0f32)
+    assert squeezed.x == 10.0f32 && squeezed.y == 20.0f32
+    let nan = tinyasr_blood.model.clamp_position(b, false, std.f32.NAN, std.f32.INFINITY)
+    assert nan.x == 100.0f32 && nan.y == 50.0f32
+    let invalid = tinyasr_blood.model.Bounds {}
+    let raw = tinyasr_blood.model.clamp_position(invalid, false, 12.0f32, 34.0f32)
+    assert raw.x == 12.0f32 && raw.y == 34.0f32
+}
+
+test "drag deltas apply from origin and clamp to the display" {
+    let b = tinyasr_blood.model.Bounds {
+        valid: true
+        x: 0.0f32
+        y: 0.0f32
+        w: 1000.0f32
+        h: 800.0f32
+    }
+    let moved = tinyasr_blood.model.drag_position(b, false, 300.0f32, 400.0f32, 40.0f32, -25.0f32)
+    assert moved.x == 340.0f32 && moved.y == 375.0f32
+    let far = tinyasr_blood.model.drag_position(b, false, 300.0f32, 400.0f32, 5000.0f32, 5000.0f32)
+    assert far.x == 776.0f32 && far.y == 736.0f32
+    let held = tinyasr_blood.model.drag_position(b, false, 300.0f32, 400.0f32, std.f32.NAN, 10.0f32)
+    assert held.x == 300.0f32 && held.y == 410.0f32
+}

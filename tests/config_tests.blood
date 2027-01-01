@@ -86,6 +86,90 @@ test "config parser handles comments and quotes and ignores stray language files
     }
 }
 
+test "config saves and loads overlay position while preserving other fields" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.unset("XDG_CONFIG_HOME")
+        std.sys.Env.Test.set("HOME", "/home/alice")
+        assert tinyasr_blood.config.load_position() is .None
+        tinyasr_blood.config.save_lang("it")
+        tinyasr_blood.config.save_position(123.5f32, 44.25f32)
+        assert tinyasr_blood.config.load_lang() == "it"
+        let pos = match tinyasr_blood.config.load_position() {
+            .Some { value } => value
+            .None => return
+        }
+        assert pos.0 == 123.5f32
+        assert pos.1 == 44.25f32
+        let raw = std.sys.Fs.read_text("/home/alice/.config/tinyasr-blood/config.toml") ?? ""
+        assert raw.starts_with("language = \"it\"\n")
+        assert raw.contains("x = 123.5\n")
+        assert raw.contains("y = 44.25\n")
+        // Saving another field keeps both coordinates.
+        tinyasr_blood.config.save_model("ja.tzf.gz")
+        let kept = match tinyasr_blood.config.load_position() {
+            .Some { value } => value
+            .None => return
+        }
+        assert kept.0 == 123.5f32
+        assert kept.1 == 44.25f32
+        assert tinyasr_blood.config.load_model() == "ja.tzf.gz"
+    }
+}
+
+test "config ignores invalid or incomplete overlay positions" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.unset("XDG_CONFIG_HOME")
+        std.sys.Env.Test.set("HOME", "/home/alice")
+        let bad: [str; 5] = [
+            "x = nope\ny = 12.0\n",
+            "x = 12.0\ny = 3.5 extra\n",
+            "x = \"12\"\ny = 4.0\n",
+            "x = nan\ny = 4.0\n",
+            "x = 12.0\n",
+        ]
+        for text in bad {
+            let ok: bool = try {
+                std.sys.Fs.make_dir_all("/home/alice/.config/tinyasr-blood")?
+                std.sys.Fs.write_atomic("/home/alice/.config/tinyasr-blood/config.toml", text)?
+                true
+            } catch {
+                std.sys.IoError { .. } => false
+            }
+            assert ok
+            assert tinyasr_blood.config.load_position() is .None
+        }
+        let ok2: bool = try {
+            std.sys.Fs.write_atomic(
+                "/home/alice/.config/tinyasr-blood/config.toml",
+                "theme = \"ice\"\nx = 10.5 # saved\ny = -20.0\n",
+            )?
+            true
+        } catch {
+            std.sys.IoError { .. } => false
+        }
+        assert ok2
+        let cfg = tinyasr_blood.config.load()
+        assert cfg.theme == "ice"
+        let pos = match tinyasr_blood.config.load_position() {
+            .Some { value } => value
+            .None => return
+        }
+        assert pos.0 == 10.5f32
+        assert pos.1 == -20.0f32
+        // Non-finite positions are never persisted.
+        let cfg_bad = tinyasr_blood.config.Config {
+            language: "en"
+            x: .Some { value: std.f32.NAN }
+            y: .Some { value: 5.0f32 }
+        }
+        tinyasr_blood.config.save(cfg_bad)
+        let raw = std.sys.Fs.read_text("/home/alice/.config/tinyasr-blood/config.toml") ?? ""
+        assert raw.contains("language = \"en\"\n")
+        assert !raw.contains("x = ")
+        assert raw.contains("y = 5")
+    }
+}
+
 test "config save round trips escaped values and is ignored without HOME" {
     provide { std.sys.MemFs, std.sys.Env.Test } {
         std.sys.Env.Test.unset("XDG_CONFIG_HOME")

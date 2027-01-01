@@ -1,10 +1,10 @@
 Package {
     name: "tinyasr-blood"
-    version: "0.3.1"
+    version: "0.4.0"
     entry: "tinyasr_blood.main"
     deps: [
-        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
-        Dep { name: "motion", source: .Blood }
+        Dep { name: "ui", source: .Path { path: "vendor/ui" }, allow_ffi: true }
+        Dep { name: "motion" }
     ]
     ffi: Ffi {
         symbols: ["tasr_*"]

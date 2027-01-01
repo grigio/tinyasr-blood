@@ -27,6 +27,15 @@ priv struct FakeStats {
     load_model_calls: u64
     save_model_calls: u64
     saved_model: str
+    display_calls: u64
+    load_position_calls: u64
+    save_position_calls: u64
+    set_position_calls: u64
+    saved_position_valid: bool
+    saved_x: f32
+    saved_y: f32
+    last_position_x: f32
+    last_position_y: f32
     catalog_refresh_calls: u64
     download_start_calls: u64
     download_cancel_calls: u64
@@ -78,6 +87,20 @@ priv struct FakeState {
     saved_model: str = ""
     load_model_calls: u64 = 0u64
     save_model_calls: u64 = 0u64
+    display_valid: bool = false
+    display_x: f32 = 0.0f32
+    display_y: f32 = 0.0f32
+    display_w: f32 = 0.0f32
+    display_h: f32 = 0.0f32
+    display_calls: u64 = 0u64
+    position_valid: bool = false
+    saved_x: f32 = 0.0f32
+    saved_y: f32 = 0.0f32
+    load_position_calls: u64 = 0u64
+    save_position_calls: u64 = 0u64
+    set_position_calls: u64 = 0u64
+    last_position_x: f32 = 0.0f32
+    last_position_y: f32 = 0.0f32
     catalog_state: i32 = 0i32
     catalog_error: str = ""
     catalog_refresh_calls: u64 = 0u64
@@ -106,6 +129,8 @@ priv service FakeControl {
     fn set_saved_lang(lang: str)
     fn set_saved_theme(theme: str)
     fn set_saved_model(model: str)
+    fn set_display(valid: bool, x: f32, y: f32, w: f32, h: f32)
+    fn set_saved_position(valid: bool, x: f32, y: f32)
     fn set_catalog_entries(names: Vec<str>, sizes: Vec<u64>)
     fn set_catalog_state(state: i32, error: str)
     fn set_installed(names: Vec<str>)
@@ -179,6 +204,20 @@ priv layer FakeBackend: tinyasr_blood.app.Backend, FakeControl {
             data.saved_model = ""
             data.load_model_calls = 0u64
             data.save_model_calls = 0u64
+            data.display_valid = false
+            data.display_x = 0.0f32
+            data.display_y = 0.0f32
+            data.display_w = 0.0f32
+            data.display_h = 0.0f32
+            data.display_calls = 0u64
+            data.position_valid = false
+            data.saved_x = 0.0f32
+            data.saved_y = 0.0f32
+            data.load_position_calls = 0u64
+            data.save_position_calls = 0u64
+            data.set_position_calls = 0u64
+            data.last_position_x = 0.0f32
+            data.last_position_y = 0.0f32
             data.catalog_state = 0i32
             data.catalog_error = ""
             data.catalog_refresh_calls = 0u64
@@ -257,6 +296,24 @@ priv layer FakeBackend: tinyasr_blood.app.Backend, FakeControl {
     fn set_saved_model(model: str) {
         std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
             data.saved_model = model.clone()
+        }
+    }
+
+    fn set_display(valid: bool, x: f32, y: f32, w: f32, h: f32) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.display_valid = valid
+            data.display_x = x
+            data.display_y = y
+            data.display_w = w
+            data.display_h = h
+        }
+    }
+
+    fn set_saved_position(valid: bool, x: f32, y: f32) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.position_valid = valid
+            data.saved_x = x
+            data.saved_y = y
         }
     }
 
@@ -341,6 +398,15 @@ priv layer FakeBackend: tinyasr_blood.app.Backend, FakeControl {
                 load_model_calls: data.load_model_calls
                 save_model_calls: data.save_model_calls
                 saved_model: data.saved_model.clone()
+                display_calls: data.display_calls
+                load_position_calls: data.load_position_calls
+                save_position_calls: data.save_position_calls
+                set_position_calls: data.set_position_calls
+                saved_position_valid: data.position_valid
+                saved_x: data.saved_x
+                saved_y: data.saved_y
+                last_position_x: data.last_position_x
+                last_position_y: data.last_position_y
                 catalog_refresh_calls: data.catalog_refresh_calls
                 download_start_calls: data.download_start_calls
                 download_cancel_calls: data.download_cancel_calls
@@ -582,6 +648,50 @@ priv layer FakeBackend: tinyasr_blood.app.Backend, FakeControl {
         std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
             data.save_model_calls = data.save_model_calls + 1u64
             data.saved_model = model.clone()
+        }
+    }
+
+    fn display_bounds(host: u64) -> tinyasr_blood.model.Bounds {
+        let _ = host
+        std.sync.Shared.with_mutex<FakeState, tinyasr_blood.model.Bounds>(state) { mut data =>
+            data.display_calls = data.display_calls + 1u64
+            tinyasr_blood.model.Bounds {
+                valid: data.display_valid
+                x: data.display_x
+                y: data.display_y
+                w: data.display_w
+                h: data.display_h
+            }
+        }
+    }
+
+    fn load_position() -> tinyasr_blood.app.SavedPosition {
+        std.sync.Shared.with_mutex<FakeState, tinyasr_blood.app.SavedPosition>(state) { mut data =>
+            data.load_position_calls = data.load_position_calls + 1u64
+            tinyasr_blood.app.SavedPosition {
+                valid: data.position_valid
+                x: data.saved_x
+                y: data.saved_y
+            }
+        }
+    }
+
+    fn save_position(x: f32, y: f32) {
+        std.sync.Shared.with_mutex<FakeState, ()>(state) { mut data =>
+            data.save_position_calls = data.save_position_calls + 1u64
+            data.position_valid = true
+            data.saved_x = x
+            data.saved_y = y
+        }
+    }
+
+    fn set_layer_position(host: u64, x: f32, y: f32) -> bool {
+        let _ = host
+        std.sync.Shared.with_mutex<FakeState, bool>(state) { mut data =>
+            data.set_position_calls = data.set_position_calls + 1u64
+            data.last_position_x = x
+            data.last_position_y = y
+            std.f32.is_finite(x) && std.f32.is_finite(y)
         }
     }
 
@@ -1930,5 +2040,105 @@ test "selecting a model while paused keeps listening and output paused" {
         assert FakeControl.stats().paused_calls > before_paused_calls
         assert FakeControl.stats().save_model_calls == 1u64
         assert FakeControl.stats().saved_model == "fr-de.tzf.gz"
+    }
+}
+
+test "startup applies saved overlay position and re-clamps for the model menu" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_display(true, 0.0f32, 0.0f32, 1000.0f32, 800.0f32)
+        FakeControl.set_saved_position(true, 900.0f32, 700.0f32)
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(7u64)
+        start_app(mut w, mut s)
+        assert s.pos_explicit
+        assert approx(s.pos_x, 776.0f32)
+        assert approx(s.pos_y, 700.0f32)
+        assert FakeControl.stats().display_calls == 1u64
+        assert FakeControl.stats().load_position_calls == 1u64
+        assert FakeControl.stats().set_position_calls == 1u64
+        assert approx(FakeControl.stats().last_position_x, 776.0f32)
+        assert approx(FakeControl.stats().last_position_y, 700.0f32)
+        assert FakeControl.stats().save_position_calls == 0u64
+
+        dispatch(mut w, mut s, .ToggleModels)
+        assert s.menu_open
+        assert approx(s.pos_x, 776.0f32)
+        assert approx(s.pos_y, 556.0f32)
+        assert FakeControl.stats().set_position_calls == 2u64
+        assert approx(FakeControl.stats().last_position_y, 556.0f32)
+        assert FakeControl.stats().save_position_calls == 0u64
+        step(mut w, s)
+    }
+}
+
+test "dragging moves overlay, clamps to display and persists on release" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_display(true, 0.0f32, 0.0f32, 1000.0f32, 800.0f32)
+        let w = fresh_scene()
+        let s = tinyasr_blood.app.initial_state(5u64)
+        start_app(mut w, mut s)
+        assert !s.pos_explicit
+        assert approx(s.pos_x, 388.0f32)
+        assert approx(s.pos_y, 692.0f32)
+        assert FakeControl.stats().set_position_calls == 0u64
+        assert has_hit(w, panel_id())
+
+        send_input(mut w, mut s, .Down { x: 112.0f32, y: 24.0f32 })
+        assert s.dragging
+        assert approx(s.pos_x, 388.0f32)
+        send_input(mut w, mut s, .Move { x: 160.0f32, y: 40.0f32 })
+        assert s.pos_explicit
+        assert approx(s.pos_x, 436.0f32)
+        assert approx(s.pos_y, 708.0f32)
+        assert FakeControl.stats().set_position_calls == 1u64
+        assert approx(FakeControl.stats().last_position_x, 436.0f32)
+        assert approx(FakeControl.stats().last_position_y, 708.0f32)
+        assert FakeControl.stats().save_position_calls == 0u64
+
+        send_input(mut w, mut s, .Move { x: 10000.0f32, y: 10000.0f32 })
+        assert approx(s.pos_x, 776.0f32)
+        assert approx(s.pos_y, 736.0f32)
+        send_input(mut w, mut s, .Up { x: 10000.0f32, y: 10000.0f32 })
+        assert !s.dragging
+        assert approx(s.pos_x, 776.0f32)
+        assert approx(s.pos_y, 736.0f32)
+        assert FakeControl.stats().save_position_calls == 1u64
+        assert approx(FakeControl.stats().saved_x, 776.0f32)
+        assert approx(FakeControl.stats().saved_y, 736.0f32)
+        step(mut w, s)
+    }
+}
+
+test "dragging while the model menu is open clamps and cancel persists" {
+    provide { FakeBackend } {
+        FakeControl.reset()
+        FakeControl.set_display(true, 100.0f32, 50.0f32, 1000.0f32, 800.0f32)
+        let w = menu_scene()
+        let s = tinyasr_blood.app.initial_state(3u64)
+        dispatch(mut w, mut s, .ToggleModels)
+        start_app(mut w, mut s)
+        assert s.menu_open
+        assert !s.pos_explicit
+        assert approx(s.pos_x, 488.0f32)
+        assert approx(s.pos_y, 562.0f32)
+
+        let _ = fire(mut s, .Drag { kind: .Start, dx: 0.0f32, dy: 0.0f32 })
+        let _ = fire(mut s, .Drag { kind: .Move, dx: std.f32.NAN, dy: 0.0f32 })
+        assert s.dragging
+        assert !s.pos_explicit
+        assert FakeControl.stats().set_position_calls == 0u64
+        let _ = fire(mut s, .Drag { kind: .Move, dx: 50.0f32, dy: 1000.0f32 })
+        assert approx(s.pos_x, 538.0f32)
+        assert approx(s.pos_y, 606.0f32)
+        assert s.pos_explicit
+        assert FakeControl.stats().save_position_calls == 0u64
+        let _ = fire(mut s, .Drag { kind: .Cancel, dx: 50.0f32, dy: 1000.0f32 })
+        assert !s.dragging
+        assert FakeControl.stats().save_position_calls == 1u64
+        assert approx(FakeControl.stats().saved_x, 538.0f32)
+        assert approx(FakeControl.stats().saved_y, 606.0f32)
+        assert FakeControl.stats().set_position_calls >= 2u64
     }
 }

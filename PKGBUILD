@@ -100,6 +100,7 @@ depends=(
   'vulkan-driver'     # Vulkan ICD used by wgpu-native (mesa/intel/radeon/nvidia)
   'vulkan-icd-loader' # libvulkan.so.1: Vulkan loader used by wgpu-native
   'wayland'           # libwayland-client.so.0: layer-shell overlay surface
+  'wtype'             # global caret typing into the focused application
   'zlib'              # libz.so.1: gzipped TinyASR model files
 )
 makedepends=(
@@ -107,7 +108,6 @@ makedepends=(
   'lld'               # linker recommended by Blood
 )
 optdepends=(
-  'wtype: global caret typing into the focused application'
   'pipewire-pulse: PulseAudio-compatible sound server for microphone capture'
   'pulseaudio: PulseAudio sound server for microphone capture'
 )
@@ -176,7 +176,8 @@ check() {
   export BLOOD_CC="$srcdir/.wgpu-native/toolchain/bin/wgpu-cc"
   export BLOOD_CPU="$_blood_cpu"
   blood check
-  blood test
+  # The vendored ui test suite assumes the upstream pkg/ui checkout layout.
+  blood test tests/
 }
 
 package() {

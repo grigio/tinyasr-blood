@@ -1,0 +1,15 @@
+Workspace {
+    members: [
+        ".",
+        "vendor/ui",
+        "vendor/blood/abi",
+        "vendor/blood/color",
+        "vendor/blood/gpu",
+        "vendor/blood/motion",
+        "vendor/blood/authority",
+        "vendor/blood/doc",
+        "vendor/blood/handoff",
+        "vendor/blood/render_plan",
+        "vendor/blood/tokens",
+    ]
+}

@@ -9,6 +9,8 @@ pub struct Config {
     pub language: str = ""
     pub theme: str = ""
     pub model: str = ""
+    pub x: Option<f32> = .None
+    pub y: Option<f32> = .None
 }
 
 /// Configuration directory, honoring `XDG_CONFIG_HOME` and falling back to
@@ -123,6 +125,43 @@ priv fn parse_value(raw: str) -> str {
     v[0..end].clone()
 }
 
+priv fn parse_number(raw: str) -> Option<f32> {
+    let v = raw.trim()
+    if v.is_empty() {
+        return .None
+    }
+    let end: u64 = v.len()
+    let i: u64 = 0u64
+    while i < v.len() {
+        let b = v.byte(i)
+        if b == 35u8 || b == 32u8 || b == 9u8 {
+            end = i
+            break
+        }
+        i = i + 1u64
+    }
+    if end == 0u64 {
+        return .None
+    }
+    // Only whitespace or a TOML comment may follow the scalar.
+    let j = end
+    while j < v.len() {
+        let b = v.byte(j)
+        if b == 35u8 {
+            break
+        }
+        if b != 32u8 && b != 9u8 && b != 13u8 {
+            return .None
+        }
+        j = j + 1u64
+    }
+    let value = std.num.parse_f32(v[0..end]) ?? return .None
+    if !std.f32.is_finite(value) {
+        return .None
+    }
+    .Some { value }
+}
+
 priv fn parse_toml(raw: str) -> Config {
     let cfg = Config {}
     for line in raw.lines() {
@@ -135,13 +174,20 @@ priv fn parse_toml(raw: str) -> Config {
             continue
         }
         let key = text[0..eq].trim()
-        let val = parse_value(text[eq + 1u64..text.len()])
-        if key == "language" {
-            cfg.language = val
-        } else if key == "theme" {
-            cfg.theme = val
-        } else if key == "model" {
-            cfg.model = val
+        let raw_val = text[eq + 1u64..text.len()]
+        if key == "x" {
+            cfg.x = parse_number(raw_val)
+        } else if key == "y" {
+            cfg.y = parse_number(raw_val)
+        } else {
+            let val = parse_value(raw_val)
+            if key == "language" {
+                cfg.language = val
+            } else if key == "theme" {
+                cfg.theme = val
+            } else if key == "model" {
+                cfg.model = val
+            }
         }
     }
     cfg
@@ -189,6 +235,26 @@ pub fn save(cfg: Config) needs { std.sys.Fs, std.sys.Env } {
         out.push(quote_value(cfg.model))
         out.push("\n")
     }
+    match cfg.x {
+        .Some { value } => {
+            if std.f32.is_finite(value) {
+                out.push("x = ")
+                out.push_f32_shortest(value)
+                out.push("\n")
+            }
+        }
+        .None => {}
+    }
+    match cfg.y {
+        .Some { value } => {
+            if std.f32.is_finite(value) {
+                out.push("y = ")
+                out.push_f32_shortest(value)
+                out.push("\n")
+            }
+        }
+        .None => {}
+    }
     let ok: bool = try {
         std.sys.Fs.make_dir_all(dir)?
         std.sys.Fs.write_atomic(path, out)?
@@ -229,5 +295,35 @@ pub fn load_model() -> str needs { std.sys.Fs, std.sys.Env } {
 pub fn save_model(model: str) needs { std.sys.Fs, std.sys.Env } {
     let cfg = load()
     cfg.model = model.trim().clone()
+    save(cfg)
+}
+
+/// Reads the saved overlay position in logical points, or `None` when either
+/// coordinate is missing or invalid.
+pub fn load_position() -> Option<(f32, f32)> needs { std.sys.Fs, std.sys.Env } {
+    let cfg = load()
+    let x = match cfg.x {
+        .Some { value } => value,
+        .None => return .None,
+    }
+    let y = match cfg.y {
+        .Some { value } => value,
+        .None => return .None,
+    }
+    if !std.f32.is_finite(x) || !std.f32.is_finite(y) {
+        return .None
+    }
+    .Some { value: (x, y) }
+}
+
+/// Persists the overlay position in logical points while preserving the other
+/// configuration fields.
+pub fn save_position(x: f32, y: f32) needs { std.sys.Fs, std.sys.Env } {
+    if !std.f32.is_finite(x) || !std.f32.is_finite(y) {
+        return
+    }
+    let cfg = load()
+    cfg.x = .Some { value: x }
+    cfg.y = .Some { value: y }
     save(cfg)
 }

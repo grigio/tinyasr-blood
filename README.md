@@ -18,6 +18,8 @@ typed at the active caret of the focused application through `wtype`.
   directly to the focused application.
 - Hover controls for pausing, cycling languages, cycling accent themes and
   managing models.
+- Draggable floating overlay on Wayland layer-shell; the saved position is
+  restored on the next start.
 - Global typing that pauses whenever the overlay itself has keyboard focus.
 - Settings saved in `config.toml`.
 
@@ -27,9 +29,10 @@ typed at the active caret of the focused application through `wtype`.
   Developed on COSMIC.
 - A PulseAudio-compatible sound server (`pipewire-pulse` or `pulseaudio`) for
   microphone capture.
-- `wtype` on `PATH` for global caret typing. Without it, the overlay still
-  shows live captions and reports the issue in the caption line. The
-  compositor must support the virtual-keyboard protocol used by `wtype`.
+- `wtype` on `PATH` for global caret typing. It is a runtime dependency of the
+  Arch packages; install it separately for manual builds. Without it, the
+  overlay still shows live captions and reports the issue in the caption line.
+  The compositor must support the virtual-keyboard protocol used by `wtype`.
 
 ### Build dependencies
 
@@ -80,13 +83,13 @@ sudo pacman -U tinyasr-blood-no-avx2-*.pkg.tar.zst
 
 The packages declare these runtime dependencies: `curl`, `fontconfig`,
 `freetype2`, `glibc`, `harfbuzz`, `json-c`, `libgcc`, `libpulse`, `libxcb`,
-`libxkbcommon`, `vulkan-icd-loader`, a `vulkan-driver` provider, `wayland` and
-`zlib`. wgpu-native v29 is statically linked into the binary from the official
-upstream release archive, so no wgpu-native package is required at build or run
-time. Optional dependencies are `wtype` and a PulseAudio-compatible server
-(`pipewire-pulse` or `pulseaudio`). The packages also install a desktop
-launcher (`tinyasr-blood.desktop`) and a scalable icon, so the overlay can be
-started from the application menu as **TinyASR Blood**.
+`libxkbcommon`, `vulkan-icd-loader`, a `vulkan-driver` provider, `wayland`,
+`wtype` and `zlib`. wgpu-native v29 is statically linked into the binary from
+the official upstream release archive, so no wgpu-native package is required at
+build or run time. Optional dependencies are a PulseAudio-compatible server
+(`pipewire-pulse` or `pulseaudio`). The packages also install a desktop launcher
+(`tinyasr-blood.desktop`) and a scalable icon, so the overlay can be started
+from the application menu as **TinyASR Blood**.
 
 To build the current checkout locally, install the build dependencies above
 and the dependencies listed in `PKGBUILD`, then run (the PKGBUILD downloads the
@@ -125,8 +128,10 @@ from the application menu.
 
 On first start the overlay downloads the default models into the config
 directory, loads them and starts listening from the default microphone source.
-The overlay appears near the bottom center of the display. Stop it with the
-close button, `Ctrl+C` or `SIGTERM`.
+The overlay appears near the bottom center of the display. Drag anywhere on the
+pill or model panel background with the pointer to move the overlay; the
+position is clamped to the display and saved on release. Stop it with the close
+button, `Ctrl+C` or `SIGTERM`.
 
 At rest only the compact voice pill is visible. Hover it to reveal the
 controls; move the pointer away to collapse it again.
@@ -156,10 +161,14 @@ Settings live in `$XDG_CONFIG_HOME/tinyasr-blood/config.toml` (or
 language = "en"            # en, es, it, pt, auto, or a model language
 theme = "crimson"          # crimson, synthwave, acid, ice, amber
 model = "en-es-it-pt.tzf.gz"
+x = 812.0                  # saved overlay left edge in logical points
+y = 620.0                  # saved overlay top edge in logical points
 ```
 
-Invalid or missing values fall back to defaults. The overlay only reads and
-writes `config.toml`.
+Invalid or missing values fall back to defaults. `x` and `y` are written after
+dragging the overlay and are clamped to the display; remove them to return to
+the default bottom-center placement. The overlay only reads and writes
+`config.toml`.
 
 ## Notes
 

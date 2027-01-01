@@ -45,9 +45,103 @@ pub const DOWNLOAD_CANCELED: i32 = 4i32
 /// Option code for per-utterance automatic language detection.
 pub const AUTO_LANG: str = "auto"
 
+/// Vertical margin from the bottom of the display for the default overlay placement.
+pub const INITIAL_BOTTOM_MARGIN: f32 = 44.0f32
+
+/// Logical display bounds used to clamp the floating overlay position.
+@derive(Copy)
+pub struct Bounds {
+    pub valid: bool = false
+    pub x: f32 = 0.0f32
+    pub y: f32 = 0.0f32
+    pub w: f32 = 0.0f32
+    pub h: f32 = 0.0f32
+}
+
+/// Logical top-left position of the overlay surface.
+@derive(Copy)
+pub struct Position {
+    pub x: f32 = 0.0f32
+    pub y: f32 = 0.0f32
+}
+
 /// Total layer surface height with the model menu above the fixed stage and caption.
 pub fn window_height(menu_open: bool) -> f32 {
     if menu_open { WINDOW_H + MODEL_MENU_H } else { WINDOW_H }
+}
+
+fn usable_bounds(b: Bounds) -> bool {
+    b.valid
+        && std.f32.is_finite(b.x)
+        && std.f32.is_finite(b.y)
+        && std.f32.is_finite(b.w)
+        && std.f32.is_finite(b.h)
+        && b.w > 0.0f32
+        && b.h > 0.0f32
+}
+
+fn finite_axis(v: f32, fallback: f32) -> f32 {
+    if std.f32.is_finite(v) { v } else { fallback }
+}
+
+/// Bottom-centered default placement at the current window height.
+pub fn initial_position(bounds: Bounds, menu_open: bool) -> Position {
+    if !usable_bounds(bounds) {
+        return Position {}
+    }
+    let x = bounds.x + (bounds.w - WINDOW_W) * 0.5f32
+    let y = bounds.y + bounds.h - window_height(menu_open) - INITIAL_BOTTOM_MARGIN
+    clamp_position(bounds, menu_open, x, y)
+}
+
+/// Clamps the overlay top-left so the surface stays inside `bounds` for the
+/// current menu height. Oversized surfaces align with the top-left edge.
+pub fn clamp_position(bounds: Bounds, menu_open: bool, x: f32, y: f32) -> Position {
+    let sx = finite_axis(x, finite_axis(bounds.x, 0.0f32))
+    let sy = finite_axis(y, finite_axis(bounds.y, 0.0f32))
+    if !usable_bounds(bounds) {
+        return Position { x: sx, y: sy }
+    }
+    let h = window_height(menu_open)
+    let max_x = bounds.x + bounds.w - WINDOW_W
+    let max_y = bounds.y + bounds.h - h
+    let min_x = bounds.x
+    let min_y = bounds.y
+    let cx = if max_x < min_x {
+        min_x
+    } else if sx < min_x {
+        min_x
+    } else if sx > max_x {
+        max_x
+    } else {
+        sx
+    }
+    let cy = if max_y < min_y {
+        min_y
+    } else if sy < min_y {
+        min_y
+    } else if sy > max_y {
+        max_y
+    } else {
+        sy
+    }
+    Position { x: cx, y: cy }
+}
+
+/// Applies a pointer drag delta to the drag origin and clamps it to the display.
+pub fn drag_position(
+    bounds: Bounds,
+    menu_open: bool,
+    origin_x: f32,
+    origin_y: f32,
+    dx: f32,
+    dy: f32,
+) -> Position {
+    let ox = finite_axis(origin_x, 0.0f32)
+    let oy = finite_axis(origin_y, 0.0f32)
+    let ddx = finite_axis(dx, 0.0f32)
+    let ddy = finite_axis(dy, 0.0f32)
+    clamp_position(bounds, menu_open, ox + ddx, oy + ddy)
 }
 
 /// Returns a safe ASR model file name, or an empty string when invalid.
