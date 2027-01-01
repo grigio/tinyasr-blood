@@ -376,19 +376,21 @@ static void *out_worker_main(void *arg) {
             continue;
         }
 
+        // Typing time grows with the text length, so wait until wtype exits
+        // instead of cutting a long commit short. Pausing, switching language
+        // or model, and stopping still terminate the child with SIGTERM.
         int status = 0;
         int reaped = 0;
-        for (int i = 0; i < 100; i++) {
-            pid_t got = waitpid(pid, &status, WNOHANG);
+        for (;;) {
+            pid_t got = waitpid(pid, &status, 0);
             if (got == pid) {
                 reaped = 1;
                 break;
             }
-            if (got < 0 && errno != EINTR) {
-                break;
+            if (got < 0 && errno == EINTR) {
+                continue;
             }
-            struct timespec ts = { 0, 5 * 1000 * 1000 };
-            nanosleep(&ts, NULL);
+            break;
         }
         if (!reaped) {
             kill(pid, SIGKILL);
