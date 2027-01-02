@@ -3,7 +3,7 @@
 A minimal real-time speech-to-text overlay for Wayland, ported from
 [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) to Blood.
 
-![tinyasr-blood overlay](tinyasr-blood.png)
+![tinyasr-blood overlay](tinyasr-blood.gif)
 
 The overlay sits near the bottom of the screen as a compact voice pill with
 live audio bars and a caption for unconfirmed speech. Hovering the pill reveals
